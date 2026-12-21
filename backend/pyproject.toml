@@ -1,0 +1,95 @@
+[project]
+name = "aemet-weather"
+version = "0.1.0"
+description = "Web API serving AEMET Antarctic weather data with time-zone-aware aggregation."
+requires-python = ">=3.13"
+dependencies = [
+    "aiosqlite>=0.22.1",
+    "fastapi[standard-no-fastapi-cloud-cli]>=0.168.4",
+    "httpx>=0.29.0",
+    "pandas>=3.1.2",
+    "pydantic-settings>=2.16.4",
+    "sqlalchemy[asyncio]>=2.1.10",
+]
+
+[tool.uv]
+package = false  # an application, not a library: run in place, never built as a wheel
+
+# ---------------------------------------------------------------- ruff (lint + format)
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+extend-exclude = ["scripts"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",   # pycodestyle
+    "F",        # pyflakes
+    "I",        # isort
+    "N",        # pep8-naming
+    "UP",       # pyupgrade
+    "B",        # bugbear
+    "SIM",      # simplify
+    "C4",       # comprehensions
+    "DTZ",      # no naive datetimes (server-time-zone independence)
+    "ASYNC",    # async pitfalls
+    "S",        # bandit security checks
+    "PT",       # pytest style
+    "RET",      # return statements
+    "PL",       # pylint
+    "RUF",      # ruff-specific
+]
+ignore = [
+    "PLR0913",  # FastAPI endpoints legitimately take many query parameters
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = [
+    "S101",     # assert is how pytest works
+    "PLR2004",  # magic values are fine in tests
+]
+
+# ---------------------------------------------------------------- mypy (types)
+[tool.mypy]
+python_version = "3.13"
+strict = true
+plugins = ["pydantic.mypy"]
+exclude = ["^scripts/"]
+
+# ---------------------------------------------------------------- pytest + coverage
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "--strict-markers --cov=app --cov-report=term-missing"
+
+[tool.coverage.run]
+branch = true
+
+[tool.coverage.report]
+fail_under = 90
+skip_covered = true
+
+# ---------------------------------------------------------------- tasks (poethepoet)
+[tool.poe.tasks]
+lint = { cmd = "ruff check .", help = "Lint the code" }
+format = { cmd = "ruff format .", help = "Format the code" }
+format-check = { cmd = "ruff format --check .", help = "Check formatting without changing files" }
+typecheck = { cmd = "mypy app tests", help = "Static type checking (strict)" }
+test = { cmd = "pytest", help = "Run the tests with coverage" }
+check = { sequence = ["lint", "format-check", "typecheck", "test"], help = "Everything CI runs" }
+serve = { cmd = "fastapi dev app/main.py", help = "Run the API locally with auto-reload" }
+
+[dependency-groups]
+dev = [
+    "mypy>=2.5.0",
+    "pandas-stubs>=3.1.2.261202",
+    "poethepoet>=0.49.0",
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "pytest-cov>=7.1.0",
+    "respx>=0.23.1",
+    "ruff>=0.17.8",
+]

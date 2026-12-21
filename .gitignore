@@ -1,0 +1,32 @@
+# Secrets
+.env
+
+# Not shared for now
+docs/
+scripts/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Local data
+data/
+*.db
+*.sqlite3
+
+# Node (frontend, later)
+node_modules/
+dist/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
