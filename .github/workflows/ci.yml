@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# A newer push to the same branch makes the older run pointless.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: backend (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 3.13 is the minimum the service promises; 3.15 is what development uses.
+        python: ["3.13", "3.14", "3.15"]
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      UV_PYTHON: ${{ matrix.python }}
+      # Proves the output does not depend on the server's time zone.
+      TZ: Pacific/Auckland
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+      - name: Install dependencies (exactly as locked)
+        run: uv sync --locked
+      - name: Lint, format, types, complexity and tests
+        run: uv run poe check

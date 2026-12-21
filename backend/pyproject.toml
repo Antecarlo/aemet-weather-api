@@ -38,10 +38,25 @@ select = [
     "RET",      # return statements
     "PL",       # pylint
     "RUF",      # ruff-specific
+    "C90",      # cyclomatic complexity (mccabe)
+    "ERA",      # commented-out code: comments explain why, they do not store old code
+    "TD",       # TODO comments must be well-formed (the PDF asks for TODOs on unfinished work)
 ]
 ignore = [
-    "PLR0913",  # FastAPI endpoints legitimately take many query parameters
+    "TD002",    # TODO author: the repository has a single author
+    "TD003",    # TODO issue link: no issue tracker for this project
 ]
+
+# Complexity budget: keeps functions short and readable. Exceeding it fails pre-commit and CI;
+# the fix is to split the function, not to raise the limit.
+[tool.ruff.lint.mccabe]
+max-complexity = 8
+
+[tool.ruff.lint.pylint]
+max-args = 5          # more inputs belong in a parameter object (e.g. a pydantic query model)
+max-branches = 8
+max-returns = 4
+max-statements = 25
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = [
@@ -77,12 +92,14 @@ lint = { cmd = "ruff check .", help = "Lint the code" }
 format = { cmd = "ruff format .", help = "Format the code" }
 format-check = { cmd = "ruff format --check .", help = "Check formatting without changing files" }
 typecheck = { cmd = "mypy app tests", help = "Static type checking (strict)" }
+complexity = { cmd = "complexipy app --max-complexity-allowed 10 --quiet", help = "Cognitive complexity per function (max 10)" }
 test = { cmd = "pytest", help = "Run the tests with coverage" }
-check = { sequence = ["lint", "format-check", "typecheck", "test"], help = "Everything CI runs" }
+check = { sequence = ["lint", "format-check", "typecheck", "complexity", "test"], help = "Everything CI runs" }
 serve = { cmd = "fastapi dev app/main.py", help = "Run the API locally with auto-reload" }
 
 [dependency-groups]
 dev = [
+    "complexipy>=9.0.0",
     "mypy>=2.5.0",
     "pandas-stubs>=3.1.2.261202",
     "poethepoet>=0.49.0",

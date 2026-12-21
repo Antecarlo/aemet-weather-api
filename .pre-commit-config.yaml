@@ -2,6 +2,8 @@
 # so tool versions come from uv.lock and never drift from CI.
 #   install: uv run --directory backend pre-commit install --hook-type pre-commit --hook-type pre-push
 default_install_hook_types: [pre-commit, pre-push]
+# Fast checks run on commit; the test suite runs once, on push.
+default_stages: [pre-commit]
 
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
@@ -33,6 +35,13 @@ repos:
       - id: mypy
         name: mypy (strict)
         entry: uv run --directory backend poe typecheck
+        language: system
+        files: ^backend/
+        types: [python]
+        pass_filenames: false
+      - id: complexity
+        name: cognitive complexity (complexipy)
+        entry: uv run --directory backend poe complexity
         language: system
         files: ^backend/
         types: [python]
