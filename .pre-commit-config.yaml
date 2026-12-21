@@ -22,29 +22,29 @@ repos:
         name: ruff lint
         entry: uv run --directory backend poe lint
         language: system
-        files: ^backend/
-        types: [python]
+        # Config changes (rules, limits, versions) must re-run the checks too.
+        files: ^backend/(.*\.py|pyproject\.toml|uv\.lock)$
         pass_filenames: false
       - id: ruff-format
         name: ruff format check
         entry: uv run --directory backend poe format-check
         language: system
-        files: ^backend/
-        types: [python]
+        # Config changes (rules, limits, versions) must re-run the checks too.
+        files: ^backend/(.*\.py|pyproject\.toml|uv\.lock)$
         pass_filenames: false
       - id: mypy
         name: mypy (strict)
         entry: uv run --directory backend poe typecheck
         language: system
-        files: ^backend/
-        types: [python]
+        # Config changes (rules, limits, versions) must re-run the checks too.
+        files: ^backend/(.*\.py|pyproject\.toml|uv\.lock)$
         pass_filenames: false
       - id: complexity
         name: cognitive complexity (complexipy)
         entry: uv run --directory backend poe complexity
         language: system
-        files: ^backend/
-        types: [python]
+        # Config changes (rules, limits, versions) must re-run the checks too.
+        files: ^backend/(.*\.py|pyproject\.toml|uv\.lock)$
         pass_filenames: false
       - id: pytest
         name: pytest (with coverage)

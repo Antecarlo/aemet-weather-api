@@ -43,7 +43,6 @@ select = [
     "TD",       # TODO comments must be well-formed (the PDF asks for TODOs on unfinished work)
 ]
 ignore = [
-    "TD002",    # TODO author: the repository has a single author
     "TD003",    # TODO issue link: no issue tracker for this project
 ]
 
