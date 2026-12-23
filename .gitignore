@@ -3,6 +3,8 @@
 
 # Not shared for now
 docs/
+# Personal interview notes: never published, even when docs/ is.
+docs/INTERVIEW_QA.md
 scripts/
 
 # Python
@@ -12,6 +14,7 @@ __pycache__/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.complexipy_cache/
 .coverage
 coverage.xml
 htmlcov/

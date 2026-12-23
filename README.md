@@ -124,3 +124,20 @@ erDiagram
 - **Comments explain why, not what.**
 - **Quality gates** run on every commit (pre-commit) and every push (GitHub Actions): lint,
   formatting, strict typing, complexity and tests with a 90 % coverage floor.
+
+## What I would change for production
+
+The MVP runs as a single process with no extra infrastructure, so it is easy to review and
+run. Each choice below is the simple version of something that has a clear production
+upgrade; the code is layered so that each upgrade touches one place.
+
+| Today (MVP) | In production | Why it is not needed yet |
+|-------------|---------------|--------------------------|
+| **SQLite** file in a Docker volume | **PostgreSQL** with **TimescaleDB** (readings as a time-partitioned hypertable), same schema | One instance and ~105k rows a year. Data access goes through SQLAlchemy, so the move is mainly a new connection URL. |
+| Tables created at startup | **Alembic** migrations | The schema has not changed after release yet. |
+| Background refresh as an **asyncio task inside the API** | A separate **worker**: **Celery** (with Celery Beat as the scheduler), or a cron job / Azure Functions timer | With several API instances, each would run its own refresh. One scheduler runs it once, and a refresh never competes with requests for the same process. |
+| Single flight and circuit breaker **in memory** | **Redis** for a shared lock per station-month, shared breaker state, and Celery's broker | Locks in memory only protect one process. With several instances, Redis makes them coordinate so AEMET is still called once. |
+| Structured **JSON logs** with a request ID | **OpenTelemetry**: traces of FastAPI, httpx and SQLAlchemy, metrics (AEMET calls, latency, stale answers, breaker state), exported to Azure Monitor or Grafana | JSON logs already make every event searchable, and they are the format an OpenTelemetry collector ingests. |
+| **pandas** for aggregation | **Polars**, if volumes grow (many stations, raw data at scale) | Aggregation is one module with records in and buckets out, so swapping libraries touches only that module. |
+| API key in a **`.env` file** | A secret store such as **Azure Key Vault** | Nothing else changes: the key is read from settings and never logged. |
+| Open API | **Authentication** and a **rate limit per client** | Not asked for in the challenge; FastAPI supports both with little code. |

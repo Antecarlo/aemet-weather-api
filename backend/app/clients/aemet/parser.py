@@ -1,14 +1,22 @@
-"""Turns the body of AEMET's `datos` file into domain readings."""
+"""Turns the body of AEMET's data file into domain readings."""
 
 import json
 import math
 from datetime import UTC, datetime
 from operator import attrgetter
 
+from app.clients.aemet.errors import AemetRejectedError
 from app.processing.models import Reading
 
+# AEMET's field names are Spanish; the rest of the code uses these English names.
+_OBSERVED_AT = "fhora"  # fecha y hora: date and time, UTC
+_TEMPERATURE = "temp"
+_PRESSURE = "pres"
+_WIND_SPEED = "vel"  # velocidad: wind speed
+_QUALITY = "qdato"  # calidad del dato: 1 means known to be bad, 0 means good
 
-class AemetDataError(ValueError):
+
+class AemetDataError(AemetRejectedError):
     """AEMET returned data this service cannot interpret."""
 
 
@@ -41,24 +49,23 @@ def _to_reading(record: object) -> Reading:
     if not isinstance(record, dict):
         raise AemetDataError(f"AEMET record is not an object: {record!r}")
     return Reading(
-        observed_at=_observed_at(record.get("fhora")),
-        temperature=_measurement(record.get("temp")),
-        pressure=_measurement(record.get("pres")),
-        wind_speed=_measurement(record.get("vel")),
-        # AEMET's quality flag: 1 means the record is known to be bad, 0 means good.
-        quality_bad=record.get("qdato") == 1,
+        observed_at=_observed_at(record.get(_OBSERVED_AT)),
+        temperature=_measurement(record.get(_TEMPERATURE)),
+        pressure=_measurement(record.get(_PRESSURE)),
+        wind_speed=_measurement(record.get(_WIND_SPEED)),
+        quality_bad=record.get(_QUALITY) == 1,
     )
 
 
 def _observed_at(value: object) -> datetime:
     if not isinstance(value, str):
-        raise AemetDataError(f"AEMET record has no usable 'fhora': {value!r}")
+        raise AemetDataError(f"AEMET record has no usable '{_OBSERVED_AT}': {value!r}")
     try:
         parsed = datetime.fromisoformat(value)
     except ValueError as error:
-        raise AemetDataError(f"AEMET 'fhora' is not a datetime: {value!r}") from error
+        raise AemetDataError(f"AEMET '{_OBSERVED_AT}' is not a datetime: {value!r}") from error
     if parsed.tzinfo is None:
-        raise AemetDataError(f"AEMET 'fhora' has no time zone: {value!r}")
+        raise AemetDataError(f"AEMET '{_OBSERVED_AT}' has no time zone: {value!r}")
     return parsed.astimezone(UTC)
 
 

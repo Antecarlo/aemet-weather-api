@@ -11,9 +11,9 @@ from app.processing.aggregation import OutputOptions
 def isolated_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     # Tests must not depend on the developer's real .env or shell variables.
     monkeypatch.setattr(Settings, "model_config", Settings.model_config | {"env_file": None})
+    for name in Settings.model_fields:
+        monkeypatch.delenv(name.upper(), raising=False)
     monkeypatch.setenv("AEMET_API_KEY", "test-key")
-    for name in ("ROUND_DECIMALS", "DROP_BAD_QUALITY", "REFRESH_INTERVAL_SECONDS"):
-        monkeypatch.delenv(name, raising=False)
 
 
 def test_defaults_are_the_agreed_values() -> None:
@@ -38,6 +38,16 @@ def test_freshness_policy_converts_units(monkeypatch: pytest.MonkeyPatch) -> Non
 
     assert policy.refresh_interval == timedelta(hours=2)
     assert policy.final_after == timedelta(days=400)
+
+
+def test_aemet_config_carries_the_client_settings(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("AEMET_MAX_RETRIES", "5")
+
+    config = Settings().aemet_config()
+
+    assert config.max_retries == 5
+    assert config.max_concurrency == 4
+    assert config.api_key.get_secret_value() == "test-key"
 
 
 def test_missing_api_key_stops_startup(monkeypatch: pytest.MonkeyPatch) -> None:

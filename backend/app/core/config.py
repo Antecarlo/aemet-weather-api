@@ -8,6 +8,7 @@ from typing import Literal
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from app.clients.aemet.client import AemetConfig
 from app.processing.aggregation import OutputOptions
 from app.processing.months import FreshnessPolicy
 
@@ -26,6 +27,7 @@ class Settings(BaseSettings):
     aemet_max_concurrency: int = Field(default=4, ge=1)
     aemet_breaker_failures: int = Field(default=5, ge=1)
     aemet_breaker_cooldown_seconds: float = Field(default=60, gt=0)
+    aemet_quota_warning: int = Field(default=50, ge=0)
 
     database_url: str = "sqlite+aiosqlite:///data/weather.db"
 
@@ -39,6 +41,17 @@ class Settings(BaseSettings):
 
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     log_format: Literal["json", "text"] = "json"
+
+    def aemet_config(self) -> AemetConfig:
+        return AemetConfig(
+            base_url=self.aemet_base_url,
+            api_key=self.aemet_api_key,
+            max_retries=self.aemet_max_retries,
+            max_concurrency=self.aemet_max_concurrency,
+            breaker_failures=self.aemet_breaker_failures,
+            breaker_cooldown_seconds=self.aemet_breaker_cooldown_seconds,
+            quota_warning=self.aemet_quota_warning,
+        )
 
     def output_options(self) -> OutputOptions:
         return OutputOptions(drop_bad_quality=self.drop_bad_quality, decimals=self.round_decimals)

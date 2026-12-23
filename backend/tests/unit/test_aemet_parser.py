@@ -13,8 +13,8 @@ def _payload(*records: object, encoding: str = "utf-8") -> bytes:
     return json.dumps(list(records), ensure_ascii=False).encode(encoding)
 
 
-def _record(fhora: object = "2024-01-15T00:00:00Z", **values: object) -> dict[str, object]:
-    return {"nombre": "JCI Estacion meteorologica", "fhora": fhora, "qdato": 0.0} | values
+def _record(observed_at: object = "2024-01-15T00:00:00Z", **values: object) -> dict[str, object]:
+    return {"nombre": "JCI Estacion meteorologica", "fhora": observed_at, "qdato": 0.0} | values
 
 
 def test_real_aemet_sample_is_sorted_and_maps_missing_values() -> None:
@@ -47,8 +47,8 @@ def test_absent_keys_become_missing() -> None:
     assert (reading.temperature, reading.pressure, reading.wind_speed) == (None, None, None)
 
 
-def test_fhora_is_converted_to_utc() -> None:
-    [reading] = parse_readings(_payload(_record(fhora="2024-01-15T03:00:00+02:00")))
+def test_observation_time_is_converted_to_utc() -> None:
+    [reading] = parse_readings(_payload(_record(observed_at="2024-01-15T03:00:00+02:00")))
 
     assert reading.observed_at == utc("2024-01-15T01:00:00Z")
 
@@ -80,9 +80,9 @@ def test_iso_8859_15_payload_is_accepted() -> None:
         (b"<html>error</html>", "not valid JSON"),
         (b'{"estado": 404}', "not a list"),
         (b"[42]", "not an object"),
-        (_payload(_record(fhora=None)), "no usable 'fhora'"),
-        (_payload(_record(fhora="yesterday")), "not a datetime"),
-        (_payload(_record(fhora="2024-01-15T00:00:00")), "no time zone"),
+        (_payload(_record(observed_at=None)), "no usable 'fhora'"),
+        (_payload(_record(observed_at="yesterday")), "not a datetime"),
+        (_payload(_record(observed_at="2024-01-15T00:00:00")), "no time zone"),
     ],
 )
 def test_malformed_data_raises_a_clear_error(payload: bytes, message: str) -> None:
