@@ -133,7 +133,7 @@ upgrade; the code is layered so that each upgrade touches one place.
 
 | Today (MVP) | In production | Why it is not needed yet |
 |-------------|---------------|--------------------------|
-| **SQLite** file in a Docker volume | **PostgreSQL** with **TimescaleDB** (readings as a time-partitioned hypertable), same schema | One instance and ~105k rows a year. Data access goes through SQLAlchemy, so the move is mainly a new connection URL. |
+| **SQLite** file in a Docker volume | **PostgreSQL** with **TimescaleDB** (readings as a time-partitioned hypertable), same schema | One instance and ~105k rows a year. Queries go through SQLAlchemy and stay portable; only two small SQLite-specific pieces in the database layer would change: the upsert statement and the connection settings. |
 | Tables created at startup | **Alembic** migrations | The schema has not changed after release yet. |
 | Background refresh as an **asyncio task inside the API** | A separate **worker**: **Celery** (with Celery Beat as the scheduler), or a cron job / Azure Functions timer | With several API instances, each would run its own refresh. One scheduler runs it once, and a refresh never competes with requests for the same process. |
 | Single flight and circuit breaker **in memory** | **Redis** for a shared lock per station-month, shared breaker state, and Celery's broker | Locks in memory only protect one process. With several instances, Redis makes them coordinate so AEMET is still called once. |

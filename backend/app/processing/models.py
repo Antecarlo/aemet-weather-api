@@ -23,6 +23,17 @@ class Aggregation(StrEnum):
 
 
 @dataclass(frozen=True, slots=True)
+class Station:
+    """A weather station"""
+
+    station_id: str
+    name: str
+    latitude: float
+    longitude: float
+    altitude: float
+
+
+@dataclass(frozen=True, slots=True)
 class Reading:
     """One 10-minute observation; `observed_at` is timezone-aware UTC."""
 

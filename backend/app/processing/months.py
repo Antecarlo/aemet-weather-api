@@ -12,6 +12,12 @@ class Month:
     month: int
 
     @classmethod
+    def from_key(cls, key: str) -> "Month":
+        """Inverse of `key`: `"2024-01"` becomes `Month(2024, 1)`."""
+        year, month = key.split("-")
+        return cls(int(year), int(month))
+
+    @classmethod
     def containing(cls, instant: datetime) -> "Month":
         utc = instant.astimezone(UTC)
         return cls(utc.year, utc.month)

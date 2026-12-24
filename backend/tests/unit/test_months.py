@@ -14,6 +14,7 @@ def test_month_boundaries_are_utc_calendar_months() -> None:
     assert month.start == utc("2024-12-01T00:00:00Z")
     assert month.end == utc("2025-01-01T00:00:00Z")
     assert month.key == "2024-12"
+    assert Month.from_key(month.key) == month
 
 
 def test_month_containing_uses_utc_not_local_time() -> None:
