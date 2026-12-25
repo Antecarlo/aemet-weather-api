@@ -1,13 +1,145 @@
+<div align="center">
+
 # AEMET Antarctic Weather API
+
+**Historical weather from AEMET's two Spanish Antarctic stations, aggregated on the Madrid clock**
+
+[![CI](https://github.com/Antecarlo/aemet-weather-api/actions/workflows/ci.yml/badge.svg)](https://github.com/Antecarlo/aemet-weather-api/actions/workflows/ci.yml)
+![Coverage](https://img.shields.io/badge/coverage-high-brightgreen?style=flat-square)
+![Python](https://img.shields.io/badge/python-3.13_%7C_3.14_%7C_3.15-3776AB?style=flat-square&logo=python&logoColor=white)
+![mypy](https://img.shields.io/badge/mypy-strict-2A6DB2?style=flat-square)
+![Ruff](https://img.shields.io/badge/lint-ruff-D7FF64?style=flat-square&logo=ruff&logoColor=black)
+![uv](https://img.shields.io/badge/deps-uv-DE5FE9?style=flat-square&logo=uv&logoColor=white)
+
+![FastAPI](https://img.shields.io/badge/FastAPI-0.168-009688?style=flat-square&logo=fastapi&logoColor=white)
+![Pydantic](https://img.shields.io/badge/Pydantic-2.14-E92063?style=flat-square&logo=pydantic&logoColor=white)
+![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-2.1_async-D71F00?style=flat-square&logo=sqlalchemy&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-WAL-003B57?style=flat-square&logo=sqlite&logoColor=white)
+![pandas](https://img.shields.io/badge/pandas-3.1-150458?style=flat-square&logo=pandas&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-compose-2496ED?style=flat-square&logo=docker&logoColor=white)
+
+</div>
+
+---
 
 A Python web API that serves historical weather data (temperature, pressure, wind speed) from
 AEMET's two Spanish Antarctic stations, with time-zone-aware aggregation, a local database and
 resilience against a slow or rate-limited source.
 
-> **Status:** in development. The design is complete and the project scaffold with its quality
-> gates is in place; the API logic is being built step by step.
+> **Status:** the API (Part 1) is complete. A small front end (Part 2) is planned.
 
-## How I am building it
+| | |
+|---|---|
+| 🕐 **Time-zone aware** | Hourly, daily and monthly means on the Europe/Madrid clock, correct on daylight-saving days (23- and 25-hour days, the repeated 02:00 hour). |
+| 💾 **Local database** | Each month is downloaded from AEMET once and served from SQLite afterwards; a request for stored data answers in milliseconds. |
+| 🔄 **Background refresh** | Months that can still change are kept up to date while the app runs, so callers rarely wait for AEMET. |
+| 🛡️ **Resilient** | Timeouts, retries with backoff, a concurrency limit, a circuit breaker and one AEMET call per month however many requests need it. If AEMET fails, stored data is still served. |
+| ✅ **Quality gates** | Strict typing, linting, complexity limits and about 170 tests with high coverage, on every commit and every push. |
+
+## Tech stack
+
+| Layer | Technology | What it does here |
+|-------|------------|-------------------|
+| **Web API** | ![FastAPI](https://img.shields.io/badge/FastAPI-0.168-009688?style=flat-square&logo=fastapi&logoColor=white) ![Uvicorn](https://img.shields.io/badge/Uvicorn-0.58-2C2C2C?style=flat-square) | Routes, OpenAPI documentation at `/docs`, async server. |
+| **Validation & settings** | ![Pydantic](https://img.shields.io/badge/Pydantic-2.14-E92063?style=flat-square&logo=pydantic&logoColor=white) | Query parameters, responses and environment settings; the API key is held as a secret. |
+| **AEMET client** | ![httpx](https://img.shields.io/badge/httpx-0.29-3776AB?style=flat-square&logo=python&logoColor=white) | Async HTTP calls with timeouts; retries and circuit breaker are my own small modules. |
+| **Aggregation** | ![pandas](https://img.shields.io/badge/pandas-3.1-150458?style=flat-square&logo=pandas&logoColor=white) | Time-zone-aware bucketing and means. |
+| **Database** | ![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-2.1-D71F00?style=flat-square&logo=sqlalchemy&logoColor=white) ![SQLite](https://img.shields.io/badge/SQLite-aiosqlite-003B57?style=flat-square&logo=sqlite&logoColor=white) | Async ORM over a SQLite file: three tables in third normal form, upserts, WAL mode. |
+| **Testing** | ![pytest](https://img.shields.io/badge/pytest-9.2-0A9EDC?style=flat-square&logo=pytest&logoColor=white) ![respx](https://img.shields.io/badge/respx-0.23-3776AB?style=flat-square) | Unit, specification, integration and API tests, with AEMET mocked. |
+| **Code quality** | ![Ruff](https://img.shields.io/badge/Ruff-0.17-D7FF64?style=flat-square&logo=ruff&logoColor=black) ![mypy](https://img.shields.io/badge/mypy-strict-2A6DB2?style=flat-square) ![complexipy](https://img.shields.io/badge/complexipy-max_10-6E6E6E?style=flat-square) ![pre-commit](https://img.shields.io/badge/pre--commit-hooks-FAB040?style=flat-square&logo=precommit&logoColor=black) | Lint and format, strict typing, cognitive-complexity limit, checks before each commit and push. |
+| **Tooling & delivery** | ![uv](https://img.shields.io/badge/uv-0.14-DE5FE9?style=flat-square&logo=uv&logoColor=white) ![Docker](https://img.shields.io/badge/Docker-compose-2496ED?style=flat-square&logo=docker&logoColor=white) ![Podman](https://img.shields.io/badge/Podman-compatible-892CA0?style=flat-square&logo=podman&logoColor=white) ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-CI-2088FF?style=flat-square&logo=githubactions&logoColor=white) | Locked dependencies, one-command run, CI on three Python versions. |
+
+## Quick start
+
+You need Docker and an AEMET API key (free, from AEMET's OpenData portal, with a personal
+e-mail address).
+
+```bash
+cp .env.example .env          # then put your key in AEMET_API_KEY
+docker compose up --build
+```
+
+With Podman, `podman-compose up --build` does the same. The API listens on
+`http://localhost:8000`; interactive documentation, where every request
+can be tried, is at `http://localhost:8000/docs`. Downloaded data is kept in a Docker volume
+between runs.
+
+```bash
+curl "http://localhost:8000/v1/weather?station=89064&start=2025-10-26T00:00:00&end=2025-10-27T00:00:00&aggregation=daily"
+```
+
+**Without Docker** (Python 3.13+ and [uv](https://docs.astral.sh/uv/)), from `backend/`:
+
+```bash
+uv sync
+uv run poe serve              # development server on http://localhost:8000
+uv run poe check              # lint, formatting, types, complexity and tests
+```
+
+## Using the API
+
+`GET /v1/weather`
+
+| Parameter | Values | Notes |
+|-----------|--------|-------|
+| `station` | `89064` (Juan Carlos I), `89070` (Gabriel de Castilla) | One or more: repeat it or use commas. |
+| `start`, `end` | `YYYY-MM-DDTHH:MM:SS`, with or without an offset | Without an offset, the time is Europe/Madrid. `start` is included, `end` is excluded. At most 366 days. |
+| `aggregation` | `none`, `hourly`, `daily`, `monthly` | Omitted or empty means `none`: the raw 10-minute readings. |
+| `fields` | `temperature`, `pressure`, `wind_speed` | Zero or more; all three when omitted. |
+
+**Daylight saving, with real AEMET data.** Buckets follow the Madrid clock, so the day clocks go
+back has a repeated 02:00 hour:
+
+```bash
+curl "http://localhost:8000/v1/weather?station=89064&start=2025-10-26T01:00:00%2B02:00&end=2025-10-26T04:00:00%2B01:00&aggregation=hourly&fields=temperature"
+```
+
+```json
+{
+  "aggregation": "hourly",
+  "timezone": "Europe/Madrid",
+  "start": "2025-10-26T01:00:00+02:00",
+  "end": "2025-10-26T04:00:00+01:00",
+  "stale": false,
+  "results": [
+    {
+      "station_id": "89064",
+      "station": "JCI Estacion meteorologica",
+      "data": [
+        { "datetime": "2025-10-26T01:00:00+02:00", "temperature": -2.25, "count": 6 },
+        { "datetime": "2025-10-26T02:00:00+02:00", "temperature": -2.25, "count": 6 },
+        { "datetime": "2025-10-26T02:00:00+01:00", "temperature": -2.32, "count": 6 },
+        { "datetime": "2025-10-26T03:00:00+01:00", "temperature": -2.45, "count": 6 }
+      ]
+    }
+  ]
+}
+```
+
+The same holds for the other daylight-saving cases: 26 October 2025 as a daily bucket is one
+row with `count: 150` (25 hours); 30 March 2025 is one row with `count: 138` (23 hours), and
+hourly it jumps from `01:00+01:00` to `03:00+02:00`.
+
+**Reading the response.**
+- All datetimes are Europe/Madrid, with their offset. Each bucket is labelled with its start.
+- `count` (aggregated data only) is the number of readings behind each mean: 6 for a full
+  hour, 144 for a normal day. A partial or gappy bucket shows a lower number. A bucket with no
+  values returns `null` and `count: 0`.
+- `stale: true` means AEMET could not be reached and part of the answer comes from data stored
+  earlier.
+- Only the requested fields appear. Duplicated stations or fields are returned once.
+
+**Errors.**
+
+| Status | When |
+|--------|------|
+| `422` | Invalid input, with a message saying what is wrong: unknown station (the valid IDs are listed), malformed date, a local time that does not exist (e.g. `2025-03-30T02:30:00`), `end` not after `start`, a range over 366 days, or an unknown parameter. |
+| `503` + `Retry-After` | AEMET is unavailable and part of the range was never stored. |
+| `502` | AEMET rejected the request (e.g. an invalid key) and part of the range was never stored. |
+
+When AEMET fails but the data is already stored, the API answers normally, with `stale: true`.
+
+## How I built it
 
 ### 1. Study the challenge → specifications
 I turned the challenge PDF into a numbered list of requirements and acceptance examples, and
@@ -42,6 +174,31 @@ database and never wait for AEMET.
 
 ### 4. Design
 
+**Architecture.** Layers depend inwards only; each box names the technology behind it.
+
+```mermaid
+flowchart LR
+    Client([Client]) -->|HTTP| API
+
+    subgraph App["Docker container"]
+        API["API layer<br/>FastAPI · Pydantic"]
+        Service["Weather service<br/>freshness · single flight"]
+        Processing["Processing<br/>pandas · zoneinfo"]
+        Client2["AEMET client<br/>httpx · retries · breaker"]
+        Repo["Repository<br/>SQLAlchemy async"]
+        Refresh["Background refresh<br/>asyncio task"]
+
+        API --> Service
+        Refresh --> Service
+        Service --> Processing
+        Service --> Client2
+        Service --> Repo
+    end
+
+    Client2 -->|HTTPS| AEMET[(AEMET OpenData)]
+    Repo --> DB[(SQLite<br/>Docker volume)]
+```
+
 **How a request is answered.** Each month is downloaded from AEMET once and kept in a local
 SQLite database; afterwards, requests are answered from the database.
 
@@ -65,8 +222,9 @@ sequenceDiagram
     API-->>Client: JSON, one series per station
 ```
 
-If AEMET fails, the API answers with the data it already has, marked as stale; only when it has
-nothing for the requested range does it return `503`.
+If 50 requests need the same month at once, only one AEMET call is made and the others wait for
+it. AEMET calls have a timeout, retries with backoff, a concurrency limit and a circuit breaker.
+If AEMET fails, the API answers with the data it already has, marked as stale.
 
 **Keeping data fresh.** A background task runs while the app is up, so new AEMET data is picked
 up without any user waiting for it.
@@ -125,6 +283,35 @@ erDiagram
 - **Quality gates** run on every commit (pre-commit) and every push (GitHub Actions): lint,
   formatting, strict typing, complexity and tests with a 90 % coverage floor.
 
+**Testing.** About 170 tests with high coverage, no network access, in four layers:
+- **Unit:** time parsing, buckets, aggregation, the AEMET parser, retries and circuit breaker.
+- **Specification:** the challenge's rules and daylight-saving examples, named after the
+  requirement they check and copied word for word.
+- **Integration:** the AEMET client against a mocked AEMET (with a real AEMET sample), the
+  database on a real SQLite file, the service and the refresh rules.
+- **API:** the whole app over HTTP: validation messages, errors, headers, logging.
+
+CI runs every check on Python 3.13, 3.14 and 3.15.
+
+**Logging.** One JSON object per line, on standard output. Every line written while handling
+a request carries its request ID (sent back in the `X-Request-ID` header), and each request
+gets one summary line. AEMET calls, retries, stale answers and refresh runs are logged with
+searchable fields.
+
+## Configuration
+
+Settings come from environment variables or `.env`; only the key is required. Every setting is
+listed, with its default, in `.env.example`. The ones most worth knowing:
+
+| Setting | Default | Meaning |
+|---------|---------|---------|
+| `AEMET_API_KEY` | (required) | Sent in a header, never in a URL; never logged. |
+| `REFRESH_ENABLED`, `REFRESH_INTERVAL_SECONDS` | `true`, `3600` | Background refresh, and how old a month that can still change may get before it is fetched again. |
+| `FINAL_AFTER_DAYS` | `400` | A month fetched this long after it ended is final and never fetched again. AEMET publishes yearly, so a month can fill in up to about a year later. |
+| `DROP_BAD_QUALITY` | `true` | Values AEMET flags as bad quality are treated as missing. |
+| `ROUND_DECIMALS` | `2` | Decimals of aggregated means; raw values are returned as received. |
+| `LOG_FORMAT`, `LOG_LEVEL` | `json`, `INFO` | `text` gives readable lines for local development. |
+
 ## What I would change for production
 
 The MVP runs as a single process with no extra infrastructure, so it is easy to review and
@@ -141,3 +328,10 @@ upgrade; the code is layered so that each upgrade touches one place.
 | **pandas** for aggregation | **Polars**, if volumes grow (many stations, raw data at scale) | Aggregation is one module with records in and buckets out, so swapping libraries touches only that module. |
 | API key in a **`.env` file** | A secret store such as **Azure Key Vault** | Nothing else changes: the key is read from settings and never logged. |
 | Open API | **Authentication** and a **rate limit per client** | Not asked for in the challenge; FastAPI supports both with little code. |
+
+## Use of AI
+
+I built this project with Claude (Anthropic) through Claude Code as a pair programmer: for
+checking AEMET's documentation and behaviour, discussing design options, writing code and tests,
+and reviewing them. I made every design decision, reviewed every change before it was committed,
+and can explain each part of the code.
