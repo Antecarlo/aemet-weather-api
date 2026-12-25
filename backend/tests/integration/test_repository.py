@@ -127,3 +127,19 @@ async def test_fetched_months_are_per_station(repository: WeatherRepository) -> 
     await repository.save_month("89070", JANUARY, [], FETCHED_AT)
 
     assert await repository.fetched_at("89064", [JANUARY]) == {}
+
+
+async def test_all_fetched_months_of_a_station(repository: WeatherRepository) -> None:
+    await repository.save_month("89064", JANUARY, [], FETCHED_AT)
+    await repository.save_month("89064", FEBRUARY, [], FETCHED_AT)
+
+    assert await repository.fetched_at("89064") == {JANUARY: FETCHED_AT, FEBRUARY: FETCHED_AT}
+
+
+async def test_latest_reading_time(repository: WeatherRepository) -> None:
+    assert await repository.latest_observed_at("89064") is None
+
+    times = ["2024-01-15T00:10:00Z", "2024-01-15T00:00:00Z"]
+    await repository.save_month("89064", JANUARY, [reading(t) for t in times], FETCHED_AT)
+
+    assert await repository.latest_observed_at("89064") == utc("2024-01-15T00:10:00Z")

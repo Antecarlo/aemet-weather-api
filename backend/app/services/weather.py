@@ -74,6 +74,23 @@ class WeatherService:
             series.append(StationSeries(station, build_series(readings, request, self._options)))
         return WeatherResult(stale=any(stale), series=series)
 
+    async def refresh_stations(self, stations: Sequence[Station]) -> None:
+        """Bring every month that can still change up to date: the background task's job.
+
+        That is each stored month that is not final, plus the current month. Failures are
+        logged, never raised: the next run tries again.
+        """
+        for station in stations:
+            before = await self._repository.latest_observed_at(station.station_id)
+            await self._refresh_changing_months(station.station_id)
+            after = await self._repository.latest_observed_at(station.station_id)
+            if after is not None and (before is None or after > before):
+                # Shows when AEMET actually publishes, to tune the refresh interval.
+                logger.info(
+                    "New AEMET data found",
+                    extra={"station_id": station.station_id, "latest": after.isoformat()},
+                )
+
     async def refresh_month(self, station_id: str, month: Month) -> None:
         """Fetch a month from AEMET and store it; concurrent calls for it share one fetch."""
         await self._flights.run(
@@ -83,8 +100,7 @@ class WeatherService:
     async def _ensure_stored(self, station_id: str, months: Sequence[Month]) -> bool:
         """Bring the months up to date; returns whether a stored copy had to be served stale."""
         fetched_at = await self._repository.fetched_at(station_id, months)
-        now = self._clock()
-        due = [m for m in months if needs_fetch(m, fetched_at.get(m), now, self._policy)]
+        due = self._due(months, fetched_at)
         outcomes = await asyncio.gather(
             *(self.refresh_month(station_id, m) for m in due), return_exceptions=True
         )
@@ -105,6 +121,24 @@ class WeatherService:
             elif isinstance(outcome, BaseException):
                 raise outcome
         return stale
+
+    async def _refresh_changing_months(self, station_id: str) -> None:
+        fetched_at = await self._repository.fetched_at(station_id)
+        months = sorted(set(fetched_at) | {Month.containing(self._clock())})
+        due = self._due(months, fetched_at)
+        outcomes = await asyncio.gather(
+            *(self.refresh_month(station_id, m) for m in due), return_exceptions=True
+        )
+        for month, outcome in zip(due, outcomes, strict=True):
+            if isinstance(outcome, Exception):
+                logger.warning(
+                    "Background refresh of a month failed",
+                    extra={"station_id": station_id, "month": month.key, "error": str(outcome)},
+                )
+
+    def _due(self, months: Sequence[Month], fetched_at: dict[Month, datetime]) -> list[Month]:
+        now = self._clock()
+        return [m for m in months if needs_fetch(m, fetched_at.get(m), now, self._policy)]
 
     async def _fetch_and_save(self, station_id: str, month: Month) -> None:
         readings = await self._source.fetch_month(station_id, month)

@@ -1,7 +1,8 @@
 """Application entry point: builds the FastAPI app and wires its parts together."""
 
+import asyncio
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 import httpx
 from fastapi import FastAPI
@@ -14,6 +15,7 @@ from app.core.logging import configure_logging
 from app.core.stations import STATIONS
 from app.db.repository import WeatherRepository
 from app.db.session import create_engine, create_tables
+from app.services.refresh import refresh_forever
 from app.services.weather import WeatherService
 
 
@@ -27,7 +29,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         resolved = settings or get_settings()
-        async with _weather_service(resolved) as service:
+        async with _weather_service(resolved) as service, _background_refresh(service, resolved):
             application.state.settings = resolved
             application.state.service = service
             yield
@@ -62,6 +64,23 @@ async def _weather_service(settings: Settings) -> AsyncIterator[WeatherService]:
             )
     finally:
         await engine.dispose()
+
+
+@asynccontextmanager
+async def _background_refresh(service: WeatherService, settings: Settings) -> AsyncIterator[None]:
+    """Runs the refresh loop while the app is up, if enabled; cancels it at shutdown."""
+    if not settings.refresh_enabled:
+        yield
+        return
+    task = asyncio.create_task(
+        refresh_forever(service, list(STATIONS.values()), settings.refresh_interval_seconds)
+    )
+    try:
+        yield
+    finally:
+        task.cancel()
+        with suppress(asyncio.CancelledError):
+            await task
 
 
 app = create_app()

@@ -181,3 +181,50 @@ async def test_concurrent_requests_for_the_same_month_share_one_aemet_call(
 
     assert len(aemet.calls) == 1
     assert all(r.series[0].points[0].count == 1 for r in results)
+
+
+async def test_refresh_fetches_the_current_month_and_stored_months_that_can_change(
+    service: WeatherService, aemet: FakeAemet, clock: Clock
+) -> None:
+    await service.weather([JCI], ONE_HOUR)
+    clock.now += timedelta(hours=2)
+
+    await service.refresh_stations([JCI])
+
+    assert aemet.calls[1:] == [("89064", JANUARY), ("89064", Month(2024, 2))]
+
+
+async def test_refresh_skips_final_and_fresh_months(
+    service: WeatherService, aemet: FakeAemet, clock: Clock
+) -> None:
+    clock.now = utc("2025-06-01T00:00:00Z")  # January 2024 is final by now
+    await service.weather([JCI], ONE_HOUR)
+
+    await service.refresh_stations([JCI])
+    await service.refresh_stations([JCI])  # the current month is now fresh
+
+    assert aemet.calls == [("89064", JANUARY), ("89064", Month(2025, 6))]
+
+
+async def test_a_refresh_failure_is_logged_and_not_raised(
+    service: WeatherService, aemet: FakeAemet, caplog: pytest.LogCaptureFixture
+) -> None:
+    aemet.error = AemetUnavailableError("down", retry_after_seconds=60)
+
+    await service.refresh_stations([JCI, GDC])
+
+    failures = [r for r in caplog.records if r.message == "Background refresh of a month failed"]
+    assert [r.__dict__["station_id"] for r in failures] == ["89064", "89070"]
+
+
+async def test_refresh_logs_when_newer_data_appears(
+    service: WeatherService, clock: Clock, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO)
+
+    await service.refresh_stations([JCI])
+    clock.now += timedelta(hours=2)
+    await service.refresh_stations([JCI])  # same data again: nothing new
+
+    [found] = [r for r in caplog.records if r.message == "New AEMET data found"]
+    assert found.__dict__["latest"] == "2024-01-15T00:10:00+00:00"

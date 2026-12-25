@@ -24,6 +24,8 @@ def app_settings(tmp_path: Path) -> Settings:
         database_url=f"sqlite+aiosqlite:///{tmp_path / 'weather.db'}",
         # One attempt per call keeps failure tests fast; retries have their own tests.
         aemet_max_retries=0,
+        # Off by default so the loop cannot call the mocked AEMET behind a test's back.
+        refresh_enabled=False,
     )
 
 

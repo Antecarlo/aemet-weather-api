@@ -3,7 +3,7 @@
 from collections.abc import Iterable, Sequence
 from datetime import UTC, datetime
 
-from sqlalchemy import inspect, select
+from sqlalchemy import func, inspect, select
 from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
@@ -48,15 +48,25 @@ class WeatherRepository:
             await _upsert(session, ReadingRow, _reading_rows(station_id, readings))
             await _upsert(session, FetchedMonthRow, [fetch])
 
-    async def fetched_at(self, station_id: str, months: Iterable[Month]) -> dict[Month, datetime]:
-        """When each of `months` was last fetched; months never fetched are absent."""
+    async def fetched_at(
+        self, station_id: str, months: Iterable[Month] | None = None
+    ) -> dict[Month, datetime]:
+        """When each of `months` (all of them if None) was last fetched; others are absent."""
         query = select(FetchedMonthRow.month, FetchedMonthRow.fetched_at).where(
-            FetchedMonthRow.station_id == station_id,
-            FetchedMonthRow.month.in_([m.key for m in months]),
+            FetchedMonthRow.station_id == station_id
         )
+        if months is not None:
+            query = query.where(FetchedMonthRow.month.in_([m.key for m in months]))
         async with self._sessions() as session:
             rows = (await session.execute(query)).all()
         return {Month.from_key(key): _from_epoch(at) for key, at in rows}
+
+    async def latest_observed_at(self, station_id: str) -> datetime | None:
+        """Time of the newest stored reading, or None when nothing is stored."""
+        query = select(func.max(ReadingRow.observed_at)).where(ReadingRow.station_id == station_id)
+        async with self._sessions() as session:
+            latest = await session.scalar(query)
+        return None if latest is None else _from_epoch(latest)
 
     async def readings(self, station_id: str, start: datetime, end: datetime) -> list[Reading]:
         """Stored readings in the half-open range `[start, end)`, in time order."""
