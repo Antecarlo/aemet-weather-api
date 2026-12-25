@@ -22,8 +22,10 @@ body {
   font: 13px var(--font-ui);
 }
 
+/* A desktop console: narrower windows scroll sideways rather than reflow. */
 .console {
   box-sizing: border-box;
+  min-width: 1200px;
   min-height: 100vh;
   padding: 16px 32px 32px;
   display: flex;
@@ -51,10 +53,9 @@ body {
   text-transform: uppercase;
 }
 
-/* Dividers depend on where a row starts, so the column count is set per width, not auto-fit. */
 .filters {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: repeat(4, 1fr);
   border-top: 1px solid var(--rule);
   border-bottom: 1px solid var(--rule);
 }
@@ -62,39 +63,16 @@ body {
 .filters fieldset {
   border: 0;
   margin: 0;
-  padding: 8px 0;
+  padding: 8px 16px;
   min-width: 0;
 }
 
 .filters fieldset + fieldset {
-  border-top: 1px solid var(--rule);
+  border-left: 1px solid var(--rule);
 }
 
-@media (min-width: 664px) {
-  .filters {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .filters fieldset:nth-child(2) {
-    border-top: 0;
-  }
-
-  .filters fieldset:nth-child(even) {
-    border-left: 1px solid var(--rule);
-    padding-left: 16px;
-  }
-}
-
-@media (min-width: 1264px) {
-  .filters {
-    grid-template-columns: repeat(4, 1fr);
-  }
-
-  .filters fieldset + fieldset {
-    border-top: 0;
-    border-left: 1px solid var(--rule);
-    padding-left: 16px;
-  }
+.filters fieldset:first-child {
+  padding-left: 0;
 }
 
 .filters fieldset:disabled {
@@ -229,14 +207,86 @@ body {
   outline-offset: 2px;
 }
 
-@media (max-width: 640px) {
-  .console {
-    padding: 16px;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .progress-bar {
     animation: none;
   }
+}
+
+.legend {
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.legend .station-89064 {
+  color: var(--jci);
+}
+
+.legend .station-89070 {
+  color: var(--gdc);
+}
+
+.legend-note {
+  color: var(--ink-muted);
+}
+
+.chart {
+  display: block;
+  width: 100%;
+}
+
+.chart.dimmed {
+  opacity: 0.35;
+}
+
+.chart text {
+  font: 11px var(--font-data);
+  fill: var(--ink-muted);
+}
+
+/* Lines cross the label; an outline in the background colour keeps it readable. */
+.chart text.halo {
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 4px;
+}
+
+.chart-row {
+  display: flex;
+  gap: 24px;
+}
+
+.chart-row .chart {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.chart .gap {
+  fill: #25313c;
+}
+
+.chart .grid {
+  stroke: #25333e;
+}
+
+.chart .grid-faint {
+  stroke: #1b2630;
+}
+
+.chart .axis {
+  stroke: var(--axis);
+}
+
+.chart .reference {
+  stroke: var(--ink-muted);
+  stroke-dasharray: 4 4;
+}
+
+.chart .line.station-89064 {
+  stroke: var(--jci);
+}
+
+.chart .line.station-89070 {
+  stroke: var(--gdc);
 }

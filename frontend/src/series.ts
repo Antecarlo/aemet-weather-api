@@ -40,27 +40,59 @@ export function formatValue(value: number | null | undefined, decimals: number):
   return isValue(value) ? value.toFixed(decimals).replace("-", "−") : null;
 }
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const API_DATETIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2}):\d{2}([+-]\d{2}):(\d{2})$/;
+export const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+] as const;
+
+const API_DATETIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):\d{2}([+-]\d{2}):(\d{2})$/;
+
+export type WallClock = {
+  year: string;
+  month: (typeof MONTHS)[number];
+  day: string;
+  hour: string;
+  minute: string;
+  offset: string;
+};
 
 /**
- * Shown as the API wrote it, never converted to the browser's zone: the console is in Madrid
- * time whoever opens it. Times of day keep their offset to tell apart the two 02:00 hours on
- * the day clocks go back.
+ * Read from the text, never through `Date`, which would convert to the browser's zone: the
+ * console is in Madrid time whoever opens it.
  */
-export function formatTime(datetime: string, aggregation: Aggregation): string {
+export function wallClock(datetime: string): WallClock | null {
   const parts = API_DATETIME.exec(datetime);
-  if (!parts) {
+  const month = MONTHS[Number(parts?.[2]) - 1];
+  if (!parts || !month) {
+    return null;
+  }
+  const [, year = "", , day = "", hour = "", minute = "", offsetHours = "", offsetMinutes] = parts;
+  const offset = offsetMinutes === "00" ? offsetHours : `${offsetHours}:${offsetMinutes}`;
+  return { year, month, day, hour, minute, offset };
+}
+
+/** Times of day keep their offset to tell apart the two 02:00 hours on the day clocks go back. */
+export function formatTime(datetime: string, aggregation: Aggregation): string {
+  const clock = wallClock(datetime);
+  if (!clock) {
     return datetime;
   }
-  const [, year, month, day, time, offsetHours, offsetMinutes] = parts;
-  const monthName = MONTHS[Number(month) - 1];
+  const { year, month, day, hour, minute, offset } = clock;
   if (aggregation === "monthly") {
-    return `${monthName} ${year}`;
+    return `${month} ${year}`;
   }
   if (aggregation === "daily") {
-    return `${day} ${monthName} ${year}`;
+    return `${day} ${month} ${year}`;
   }
-  const offset = offsetMinutes === "00" ? offsetHours : `${offsetHours}:${offsetMinutes}`;
-  return `${day} ${monthName} ${year} ${time} ${offset}`;
+  return `${day} ${month} ${year} ${hour}:${minute} ${offset}`;
 }

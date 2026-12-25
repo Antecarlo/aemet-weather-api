@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useReducer } from "react";
 import { ApiError, fetchWeather } from "./api/client";
 import type { WeatherResponse } from "./api/types";
+import { Charts } from "./charts/Charts";
 import { consoleReducer, initialState, statusOf } from "./consoleState";
 import { FilterBar } from "./FilterBar";
 import { DEFAULT_FILTERS, type Filters, toSearchParams } from "./filters";
@@ -34,7 +35,7 @@ export function App({ requestWeather = fetchWeather }: Props) {
     <main className="console">
       <header className="console-header">
         <h1>Station comparison: Juan Carlos I / Gabriel de Castilla</h1>
-        {state.response?.stale && (
+        {state.shown?.response.stale && (
           <div className="badge">AEMET unavailable · showing stored data</div>
         )}
       </header>
@@ -53,6 +54,7 @@ export function App({ requestWeather = fetchWeather }: Props) {
         busy={state.loading}
         onAction={() => void load(state.filters)}
       />
+      <Charts shown={state.shown} fields={state.filters.fields} loading={state.loading} />
     </main>
   );
 }

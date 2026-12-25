@@ -35,7 +35,8 @@ describe("consoleReducer", () => {
       { type: "failure", message: "down" },
     );
 
-    expect(state).toMatchObject({ response: RESPONSE, loading: false, error: "down" });
+    expect(state).toMatchObject({ loading: false, error: "down" });
+    expect(state.shown?.response).toBe(RESPONSE);
   });
 });
 
@@ -104,4 +105,15 @@ describe("statusOf", () => {
       enabled: true,
     });
   });
+});
+
+test("a response is shown with the filters it was requested with", () => {
+  const state = stateAfter(
+    { type: "edit", filters: OTHER_FILTERS },
+    { type: "request", filters: OTHER_FILTERS },
+    { type: "success", response: RESPONSE },
+    { type: "edit", filters: DEFAULT_FILTERS },
+  );
+
+  expect(state.shown?.filters).toEqual(OTHER_FILTERS);
 });

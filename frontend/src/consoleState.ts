@@ -1,11 +1,14 @@
 import type { WeatherResponse } from "./api/types";
 import { type Filters, filtersProblem } from "./filters";
 
+/** A response with the filters it was requested with, which the filter bar may no longer show. */
+export type Shown = { response: WeatherResponse; filters: Filters };
+
 export type ConsoleState = {
   filters: Filters;
   requested: Filters;
   // Kept when a later request fails, so the user still sees the last good data.
-  response: WeatherResponse | null;
+  shown: Shown | null;
   loading: boolean;
   error: string | null;
 };
@@ -18,7 +21,7 @@ export type ConsoleAction =
 
 /** The console loads as soon as it opens, so it starts out loading the default filters. */
 export function initialState(filters: Filters): ConsoleState {
-  return { filters, requested: filters, response: null, loading: true, error: null };
+  return { filters, requested: filters, shown: null, loading: true, error: null };
 }
 
 export function consoleReducer(state: ConsoleState, action: ConsoleAction): ConsoleState {
@@ -28,7 +31,12 @@ export function consoleReducer(state: ConsoleState, action: ConsoleAction): Cons
     case "request":
       return { ...state, requested: action.filters, loading: true, error: null };
     case "success":
-      return { ...state, loading: false, response: action.response };
+      // The button is disabled while loading, so `requested` is still this response's filters.
+      return {
+        ...state,
+        loading: false,
+        shown: { response: action.response, filters: state.requested },
+      };
     case "failure":
       return { ...state, loading: false, error: action.message };
   }
@@ -70,7 +78,7 @@ export function statusOf(state: ConsoleState): Status {
   }
   if (!sameFilters(state.filters, state.requested)) {
     return {
-      message: state.response
+      message: state.shown
         ? "Filters changed. Charts and table still show the previous request."
         : "Filters changed.",
       tone: "warning",
