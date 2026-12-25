@@ -104,6 +104,24 @@ def test_invalid_input_is_rejected_with_a_clear_message(
     assert message in json.dumps(response.json()["detail"])
 
 
+@pytest.mark.parametrize("aggregation", [None, ""], ids=["omitted", "empty"])
+def test_missing_aggregation_returns_the_raw_readings(
+    api: TestClient, aemet: respx.MockRouter, aggregation: str | None
+) -> None:
+    serve_aemet(aemet)
+    params = {k: v for k, v in PARAMS.items() if k != "aggregation"}
+    if aggregation is not None:
+        params["aggregation"] = aggregation
+
+    body = api.get("/v1/weather", params=params | {"end": "2024-01-20T18:20:00"}).json()
+
+    assert body["aggregation"] == "none"
+    assert body["results"][0]["data"] == [
+        {"datetime": "2024-01-20T18:00:00+01:00", "temperature": 3.3},
+        {"datetime": "2024-01-20T18:10:00+01:00", "temperature": 3.2},
+    ]
+
+
 def test_station_is_required(api: TestClient) -> None:
     params = {k: v for k, v in PARAMS.items() if k != "station"}
 

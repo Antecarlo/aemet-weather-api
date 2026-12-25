@@ -33,13 +33,22 @@ class WeatherQuery(BaseModel):
     end: ApiDatetime = Field(
         description="End, excluded. ISO 8601; without an offset it is Europe/Madrid time.",
     )
-    aggregation: Aggregation
+    aggregation: Aggregation = Field(
+        default=Aggregation.NONE,
+        description="none (raw 10-minute readings), hourly, daily or monthly. "
+        "Omitted or empty means none.",
+    )
     fields: list[WeatherField] = Field(
         default_factory=list,
         description="Fields to return; all of them when omitted. Repeat it or use commas.",
     )
 
     _split = field_validator("station", "fields", mode="before")(_split_commas)
+
+    @field_validator("aggregation", mode="before")
+    @classmethod
+    def _empty_means_none(cls, value: object) -> object:
+        return Aggregation.NONE if value == "" else value
 
     @field_validator("station")
     @classmethod

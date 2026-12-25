@@ -1,6 +1,7 @@
 """The weather service with a real SQLite database and a fake AEMET."""
 
 import asyncio
+import logging
 from datetime import datetime, timedelta
 
 import pytest
@@ -144,11 +145,24 @@ async def test_aemet_down_with_nothing_stored_is_an_error(
         await service.weather([JCI], ONE_HOUR)
 
 
-async def test_a_rejection_is_raised_even_with_a_stored_copy(
-    service: WeatherService, aemet: FakeAemet, clock: Clock
+async def test_a_rejection_with_a_stored_copy_serves_it_and_logs_an_error(
+    service: WeatherService, aemet: FakeAemet, clock: Clock, caplog: pytest.LogCaptureFixture
 ) -> None:
     await service.weather([JCI], ONE_HOUR)
     clock.now += timedelta(hours=2)
+    aemet.error = AemetRejectedError("bad key")
+
+    result = await service.weather([JCI], ONE_HOUR)
+
+    assert result.stale is True
+    assert result.series[0].points[0].values[Field.TEMPERATURE] == -2.0
+    [record] = [r for r in caplog.records if r.message == "AEMET failed, serving the stored copy"]
+    assert record.levelno == logging.ERROR
+
+
+async def test_a_rejection_with_nothing_stored_is_an_error(
+    service: WeatherService, aemet: FakeAemet
+) -> None:
     aemet.error = AemetRejectedError("bad key")
 
     with pytest.raises(AemetRejectedError):

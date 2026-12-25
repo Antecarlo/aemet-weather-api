@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Protocol
 
-from app.clients.aemet.errors import AemetUnavailableError
+from app.clients.aemet.errors import AemetError, AemetUnavailableError
 from app.db.repository import WeatherRepository
 from app.processing.aggregation import OutputOptions, SeriesRequest, build_series
 from app.processing.models import Reading, SeriesPoint, Station
@@ -60,8 +60,9 @@ class WeatherService:
     async def weather(self, stations: Sequence[Station], request: SeriesRequest) -> WeatherResult:
         """One series per station, in the order given.
 
-        Raises `AemetUnavailableError` when AEMET is down and a needed month was never
-        stored, and `AemetRejectedError` when AEMET refuses the request.
+        When AEMET fails, stored copies are served and the result is marked stale. Only a
+        needed month that was never stored raises: `AemetUnavailableError` when AEMET is
+        down, `AemetRejectedError` when it refuses the request.
         """
         months = months_covering(request.start, request.end)
         stale = await asyncio.gather(*(self._ensure_stored(s.station_id, months) for s in stations))
@@ -89,9 +90,15 @@ class WeatherService:
         )
         stale = False
         for month, outcome in zip(due, outcomes, strict=True):
-            if isinstance(outcome, AemetUnavailableError) and month in fetched_at:
-                logger.warning(
-                    "AEMET unavailable, serving the stored copy",
+            if isinstance(outcome, AemetError) and month in fetched_at:
+                # A rejection (e.g. an expired key) is our fault, so it is logged as an error,
+                # but callers still get the data we hold: staying available comes first.
+                level = (
+                    logging.WARNING if isinstance(outcome, AemetUnavailableError) else logging.ERROR
+                )
+                logger.log(
+                    level,
+                    "AEMET failed, serving the stored copy",
                     extra={"station_id": station_id, "month": month.key, "error": str(outcome)},
                 )
                 stale = True
