@@ -42,7 +42,7 @@ the two stations.
 | | |
 |---|---|
 | 🕐 **Time-zone aware** | Hourly, daily and monthly means on the Europe/Madrid clock, correct on daylight-saving days (23- and 25-hour days, the repeated 02:00 hour). |
-| 💾 **Local database** | Each month is downloaded from AEMET once and served from SQLite afterwards; a request for stored data answers in milliseconds. |
+| 💾 **Local database** | Each month is downloaded from AEMET once and served from SQLite afterwards: a few weeks of stored data answer in tens of milliseconds, a full year of hourly data for both stations in about 3 seconds. |
 | 🔄 **Background refresh** | Months that can still change are kept up to date while the app runs, so callers rarely wait for AEMET. |
 | 🛡️ **Resilient** | Timeouts, retries with backoff, a concurrency limit, a circuit breaker and one AEMET call per month however many requests need it. If AEMET fails, stored data is still served. |
 | 📈 **Console** | Wind, temperature and pressure charts for both stations, with gaps in the data shown, and a table of every value. |
@@ -147,9 +147,11 @@ hourly it jumps from `01:00+01:00` to `03:00+02:00`.
 
 **Reading the response.**
 - All datetimes are Europe/Madrid, with their offset. Each bucket is labelled with its start.
-- `count` (aggregated data only) is the number of readings behind each mean: 6 for a full
-  hour, 144 for a normal day. A partial or gappy bucket shows a lower number. A bucket with no
-  values returns `null` and `count: 0`.
+- `count` (aggregated data only) is the number of readings in the bucket with at least one of
+  the requested values: 6 for a full hour, 144 for a normal day. A partial or gappy bucket shows
+  a lower number. Each field's mean uses only that field's values, so it can rest on fewer
+  readings than `count` when one field is missing more often. A bucket with no values returns
+  `null` and `count: 0`.
 - `stale: true` means AEMET could not be reached and part of the answer comes from data stored
   earlier.
 - Only the requested fields appear. Duplicated stations or fields are returned once.
@@ -277,7 +279,9 @@ sequenceDiagram
 ```
 
 If 50 requests need the same month at once, only one AEMET call is made and the others wait for
-it. AEMET calls have a timeout, retries with backoff, a concurrency limit and a circuit breaker.
+it. AEMET calls have a timeout, retries with backoff, a concurrency limit and a circuit breaker
+that counts every failed attempt: if AEMET stops answering, a first request for a whole year
+gives up after about 20 seconds instead of retrying each of its 26 station-months for minutes.
 If AEMET fails, the API answers with the data it already has, marked as stale.
 
 **Keeping data fresh.** A background task runs while the app is up, so new AEMET data is picked
@@ -384,6 +388,7 @@ upgrade; the code is layered so that each upgrade touches one place.
 | Background refresh as an **asyncio task inside the API** | A separate **worker**: **Celery** (with Celery Beat as the scheduler), or a cron job / Azure Functions timer | With several API instances, each would run its own refresh. One scheduler runs it once, and a refresh never competes with requests for the same process. |
 | Single flight and circuit breaker **in memory** | **Redis** for a shared lock per station-month, shared breaker state, and Celery's broker | Locks in memory only protect one process. With several instances, Redis makes them coordinate so AEMET is still called once. |
 | Structured **JSON logs** with a request ID | **OpenTelemetry**: traces of FastAPI, httpx and SQLAlchemy, metrics (AEMET calls, latency, stale answers, breaker state), exported to Azure Monitor or Grafana | JSON logs already make every event searchable, and they are the format an OpenTelemetry collector ingests. |
+| Each request **reads its readings and aggregates them** | **Stored hourly and daily means** (TimescaleDB continuous aggregates), so a year is read as 8,760 rows instead of about 105,000 per station | A full year of hourly data for both stations takes about 3 seconds, fine for a console; a few weeks take tens of milliseconds. |
 | **pandas** for aggregation | **Polars**, if volumes grow (many stations, raw data at scale) | Aggregation is one module with records in and buckets out, so swapping libraries touches only that module. |
 | API key in a **`.env` file** | A secret store such as **Azure Key Vault** | Nothing else changes: the key is read from settings and never logged. |
 | Open API | **Authentication** and a **rate limit per client** | Not asked for in the challenge; FastAPI supports both with little code. |

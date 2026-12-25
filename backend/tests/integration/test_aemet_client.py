@@ -32,7 +32,7 @@ CONFIG = AemetConfig(
     api_key=SecretStr("test-key"),
     max_retries=2,
     max_concurrency=4,
-    breaker_failures=2,
+    breaker_failures=5,
     breaker_cooldown_seconds=60,
     quota_warning=50,
 )
@@ -269,3 +269,38 @@ async def test_concurrent_calls_are_limited(aemet: respx.MockRouter, sleep: Reco
         await asyncio.gather(*(client.fetch_month("89064", Month(2024, m)) for m in range(1, 7)))
 
     assert peak == 2
+
+
+async def test_retries_stop_once_the_circuit_opens(
+    aemet: respx.MockRouter, sleep: RecordingSleep
+) -> None:
+    route = aemet.get(JANUARY_URL).respond(503)
+    config = replace(CONFIG, max_retries=3, breaker_failures=2)
+
+    async with httpx.AsyncClient() as http:
+        client = AemetClient(http, config, sleep)
+        with pytest.raises(AemetUnavailableError, match="circuit is open"):
+            await client.fetch_month("89064", JANUARY)
+
+    assert route.call_count == config.breaker_failures
+
+
+async def test_calls_waiting_for_a_slot_stop_once_the_circuit_opens(
+    aemet: respx.MockRouter, sleep: RecordingSleep
+) -> None:
+    async def slow_failure(_: httpx.Request) -> httpx.Response:
+        await asyncio.sleep(0.01)
+        return httpx.Response(503)
+
+    route = aemet.get(url__startswith=f"{BASE_URL}/api/antartida/").mock(side_effect=slow_failure)
+    config = replace(CONFIG, max_concurrency=1, max_retries=0, breaker_failures=1)
+
+    async with httpx.AsyncClient() as http:
+        client = AemetClient(http, config, sleep)
+        outcomes = await asyncio.gather(
+            *(client.fetch_month("89064", Month(2024, m)) for m in (1, 2, 3)),
+            return_exceptions=True,
+        )
+
+    assert route.call_count == 1
+    assert all(isinstance(outcome, AemetUnavailableError) for outcome in outcomes)

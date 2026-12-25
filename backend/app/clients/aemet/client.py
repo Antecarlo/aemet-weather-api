@@ -69,9 +69,6 @@ class AemetClient:
         Raises `AemetUnavailableError` when AEMET cannot be reached, after retries or while
         the circuit is open, and `AemetRejectedError` when retrying would not help.
         """
-        wait = self._breaker.seconds_until_closed()
-        if wait > 0:
-            raise AemetUnavailableError("AEMET circuit is open", retry_after_seconds=wait)
         started = time.perf_counter()
         try:
             readings = await retry(
@@ -81,12 +78,10 @@ class AemetClient:
                 self._sleep,
             )
         except _RETRYABLE as error:
-            self._breaker.record_failure()
             raise AemetUnavailableError(
                 f"AEMET unavailable: {error}",
                 retry_after_seconds=self._config.breaker_cooldown_seconds,
             ) from error
-        self._breaker.record_success()
         # AEMET's end date is inclusive, so the first point of the next month is dropped here.
         in_month = [r for r in readings if month.start <= r.observed_at < month.end]
         logger.info(
@@ -104,10 +99,25 @@ class AemetClient:
         # Slots are held per attempt, not across backoff waits, so a waiting retry does not
         # block other calls.
         async with self._slots:
-            data_url = await self._data_url(station_id, month)
-            if data_url is None:
-                return []
-            response = await self._http.get(data_url)
+            # Checked and counted per attempt, not per month: a year is 26 months queued behind
+            # 4 slots, so counting whole months would open the circuit only after minutes of
+            # timeouts, and months already queued would still call AEMET once it was open.
+            wait = self._breaker.seconds_until_closed()
+            if wait > 0:
+                raise AemetUnavailableError("AEMET circuit is open", retry_after_seconds=wait)
+            try:
+                readings = await self._download(station_id, month)
+            except _RETRYABLE:
+                self._breaker.record_failure()
+                raise
+        self._breaker.record_success()
+        return readings
+
+    async def _download(self, station_id: str, month: Month) -> list[Reading]:
+        data_url = await self._data_url(station_id, month)
+        if data_url is None:
+            return []
+        response = await self._http.get(data_url)
         if response.status_code != HTTPStatus.OK:
             # The data file URL is short-lived; a new attempt asks for a fresh one.
             raise _TransientError(f"AEMET data file answered {response.status_code}")
