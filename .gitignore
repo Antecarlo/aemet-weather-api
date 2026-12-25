@@ -22,9 +22,10 @@ data/
 *.db
 *.sqlite3
 
-# Node (frontend, later)
+# Node (frontend)
 node_modules/
 dist/
+coverage/
 
 # OS / editors
 .DS_Store

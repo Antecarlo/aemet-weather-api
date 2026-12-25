@@ -39,3 +39,23 @@ jobs:
         run: uv sync --locked
       - name: Lint, format, types, complexity and tests
         run: uv run poe check
+
+  frontend:
+    name: frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install dependencies (exactly as locked)
+        run: npm ci
+      - name: Lint, format, types and tests
+        run: npm run check
+      - name: Production build
+        run: npm run build

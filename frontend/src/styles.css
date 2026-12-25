@@ -1,0 +1,47 @@
+/* Values from the "B · Wind console" mockup. */
+:root {
+  --bg: #10171e;
+  --ink: #e4ebf1;
+  --ink-muted: #9fb0bf;
+  --rule: #33434f;
+  --rule-faint: #202c36;
+  --control-border: #4a5a68;
+  --axis: #6b7f90;
+  --jci: #5bb8f0;
+  --gdc: #f2b24c;
+  --error: #ff9b8f;
+  --link: #7fc4f0;
+  --font-ui: "Roboto Condensed", sans-serif;
+  --font-data: "Roboto Mono", monospace;
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 13px var(--font-ui);
+}
+
+.console {
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: 16px 32px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.console-header {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: baseline;
+}
+
+.console-header h1 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}

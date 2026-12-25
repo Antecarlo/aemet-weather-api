@@ -53,3 +53,22 @@ repos:
         files: ^backend/
         pass_filenames: false
         stages: [pre-push]
+      - id: biome
+        name: biome (frontend lint and format)
+        entry: npm run --prefix frontend lint
+        language: system
+        files: ^frontend/
+        pass_filenames: false
+      - id: tsc
+        name: tsc (frontend types)
+        entry: npm run --prefix frontend typecheck
+        language: system
+        files: ^frontend/
+        pass_filenames: false
+      - id: vitest
+        name: vitest (frontend tests with coverage)
+        entry: npm run --prefix frontend test
+        language: system
+        files: ^frontend/
+        pass_filenames: false
+        stages: [pre-push]
