@@ -1,0 +1,104 @@
+"""Answers weather requests from the database, fetching from AEMET only what is missing."""
+
+import asyncio
+import logging
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from typing import Protocol
+
+from app.clients.aemet.errors import AemetUnavailableError
+from app.db.repository import WeatherRepository
+from app.processing.aggregation import OutputOptions, SeriesRequest, build_series
+from app.processing.models import Reading, SeriesPoint, Station
+from app.processing.months import FreshnessPolicy, Month, months_covering, needs_fetch
+from app.services.single_flight import SingleFlight
+
+logger = logging.getLogger(__name__)
+
+
+class MonthSource(Protocol):
+    """Where months come from; the AEMET client in production, a fake in tests."""
+
+    async def fetch_month(self, station_id: str, month: Month) -> list[Reading]: ...
+
+
+@dataclass(frozen=True, slots=True)
+class StationSeries:
+    station: Station
+    points: list[SeriesPoint]
+
+
+@dataclass(frozen=True, slots=True)
+class WeatherResult:
+    """`stale` is true when AEMET could not be reached and stored data was served instead."""
+
+    stale: bool
+    series: list[StationSeries]
+
+
+def _utc_now() -> datetime:
+    return datetime.now(UTC)
+
+
+class WeatherService:
+    def __init__(
+        self,
+        repository: WeatherRepository,
+        source: MonthSource,
+        policy: FreshnessPolicy,
+        options: OutputOptions,
+        clock: Callable[[], datetime] = _utc_now,
+    ) -> None:
+        self._repository = repository
+        self._source = source
+        self._policy = policy
+        self._options = options
+        self._clock = clock
+        self._flights = SingleFlight[None]()
+
+    async def weather(self, stations: Sequence[Station], request: SeriesRequest) -> WeatherResult:
+        """One series per station, in the order given.
+
+        Raises `AemetUnavailableError` when AEMET is down and a needed month was never
+        stored, and `AemetRejectedError` when AEMET refuses the request.
+        """
+        months = months_covering(request.start, request.end)
+        stale = await asyncio.gather(*(self._ensure_stored(s.station_id, months) for s in stations))
+        series = []
+        for station in stations:
+            readings = await self._repository.readings(
+                station.station_id, request.start, request.end
+            )
+            series.append(StationSeries(station, build_series(readings, request, self._options)))
+        return WeatherResult(stale=any(stale), series=series)
+
+    async def refresh_month(self, station_id: str, month: Month) -> None:
+        """Fetch a month from AEMET and store it; concurrent calls for it share one fetch."""
+        await self._flights.run(
+            (station_id, month), lambda: self._fetch_and_save(station_id, month)
+        )
+
+    async def _ensure_stored(self, station_id: str, months: Sequence[Month]) -> bool:
+        """Bring the months up to date; returns whether a stored copy had to be served stale."""
+        fetched_at = await self._repository.fetched_at(station_id, months)
+        now = self._clock()
+        due = [m for m in months if needs_fetch(m, fetched_at.get(m), now, self._policy)]
+        outcomes = await asyncio.gather(
+            *(self.refresh_month(station_id, m) for m in due), return_exceptions=True
+        )
+        stale = False
+        for month, outcome in zip(due, outcomes, strict=True):
+            if isinstance(outcome, AemetUnavailableError) and month in fetched_at:
+                logger.warning(
+                    "AEMET unavailable, serving the stored copy",
+                    extra={"station_id": station_id, "month": month.key, "error": str(outcome)},
+                )
+                stale = True
+            elif isinstance(outcome, BaseException):
+                raise outcome
+        return stale
+
+    async def _fetch_and_save(self, station_id: str, month: Month) -> None:
+        readings = await self._source.fetch_month(station_id, month)
+        await self._repository.save_month(station_id, month, readings, self._clock())

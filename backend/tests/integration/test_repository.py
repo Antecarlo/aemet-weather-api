@@ -1,6 +1,5 @@
 """The repository against a real SQLite file in a temporary folder."""
 
-from collections.abc import AsyncIterator
 from pathlib import Path
 
 import pytest
@@ -18,21 +17,6 @@ from tests.factories import reading, utc
 JANUARY = Month(2024, 1)
 FEBRUARY = Month(2024, 2)
 FETCHED_AT = utc("2026-12-24T10:00:00Z")
-
-
-@pytest.fixture
-async def engine(tmp_path: Path) -> AsyncIterator[AsyncEngine]:
-    engine = create_engine(f"sqlite+aiosqlite:///{tmp_path / 'data' / 'weather.db'}")
-    await create_tables(engine)
-    yield engine
-    await engine.dispose()
-
-
-@pytest.fixture
-async def repository(engine: AsyncEngine) -> WeatherRepository:
-    repository = WeatherRepository(engine)
-    await repository.save_stations(STATIONS.values())
-    return repository
 
 
 async def _scalar(engine: AsyncEngine, sql: str) -> object:
