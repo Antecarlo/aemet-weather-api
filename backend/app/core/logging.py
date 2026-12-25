@@ -58,3 +58,6 @@ def configure_logging(level: str, log_format: Literal["json", "text"]) -> None:
     # Requests are logged by our own middleware, with the request ID; uvicorn's access log
     # would only duplicate them.
     logging.getLogger("uvicorn.access").disabled = True
+    # Each AEMET month already gets one structured line from our client; httpx's line per HTTP
+    # call only repeats it, so it is kept for DEBUG, when every call matters.
+    logging.getLogger("httpx").setLevel(logging.NOTSET if level == "DEBUG" else logging.WARNING)

@@ -62,3 +62,13 @@ def test_configuring_again_adds_no_handler_and_lines_carry_the_request_id(
 
     assert len(logging.getLogger().handlers) == handlers
     assert "req-1" in capsys.readouterr().out
+
+
+@pytest.mark.usefixtures("restore_root_handlers")
+@pytest.mark.parametrize(("level", "httpx_level"), [("INFO", "WARNING"), ("DEBUG", "DEBUG")])
+def test_httpx_request_lines_only_show_when_debugging(level: str, httpx_level: str) -> None:
+    configure_logging(level, "json")
+
+    effective = logging.getLogger("httpx").getEffectiveLevel()
+
+    assert logging.getLevelName(effective) == httpx_level
