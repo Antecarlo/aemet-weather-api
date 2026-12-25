@@ -36,7 +36,7 @@ the two stations.
 > **Status:** both parts are complete: the API (Part 1) and the console (Part 2).
 
 <p align="center">
-  <img src="images/demo.gif" alt="The console: switching from hourly to daily means, then loading the day the clocks went back, where the table shows two 02:00 hours with offsets +02 and +01." width="960">
+  <img src="images/demo.gif" alt="The console: switching from hourly to daily means, then loading the day the clocks went back, where the table shows two 02:00 hours with offsets +02 and +01.">
 </p>
 
 | | |
