@@ -16,12 +16,21 @@ export function stationById(id: StationId): StationInfo {
   return STATION_INFO[id];
 }
 
-export const AGGREGATIONS: readonly { id: Aggregation; label: string }[] = [
-  { id: "none", label: "None" },
-  { id: "hourly", label: "Hourly" },
-  { id: "daily", label: "Daily" },
-  { id: "monthly", label: "Monthly" },
-];
+type AggregationInfo = { id: Aggregation; label: string; adjective: string; unit: string };
+
+// `label` names the option in the filter bar; `adjective` and `unit` describe data already loaded.
+const AGGREGATION_INFO: Record<Aggregation, AggregationInfo> = {
+  none: { id: "none", label: "None", adjective: "Raw", unit: "readings" },
+  hourly: { id: "hourly", label: "Hourly", adjective: "Hourly", unit: "h" },
+  daily: { id: "daily", label: "Daily", adjective: "Daily", unit: "d" },
+  monthly: { id: "monthly", label: "Monthly", adjective: "Monthly", unit: "months" },
+};
+
+export const AGGREGATIONS: readonly AggregationInfo[] = Object.values(AGGREGATION_INFO);
+
+export function aggregationById(id: Aggregation): AggregationInfo {
+  return AGGREGATION_INFO[id];
+}
 
 export const FIELDS: readonly { id: Field; label: string }[] = [
   { id: "temperature", label: "Temperature °C" },

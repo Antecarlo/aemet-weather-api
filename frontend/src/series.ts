@@ -96,3 +96,25 @@ export function formatTime(datetime: string, aggregation: Aggregation): string {
   }
   return `${day} ${month} ${year} ${hour}:${minute} ${offset}`;
 }
+
+/** The filter bar's days for a heading, without repeating what both ends share. */
+export function formatDayRange(from: string, to: string): string {
+  const [fromYear, fromMonth, fromDay] = dayParts(from);
+  const [toYear, toMonth, toDay] = dayParts(to);
+  if (from === to) {
+    return `${toDay} ${toMonth} ${toYear}`;
+  }
+  if (fromYear !== toYear) {
+    return `${fromDay} ${fromMonth} ${fromYear} – ${toDay} ${toMonth} ${toYear}`;
+  }
+  if (fromMonth !== toMonth) {
+    return `${fromDay} ${fromMonth} – ${toDay} ${toMonth} ${toYear}`;
+  }
+  return `${fromDay}–${toDay} ${toMonth} ${toYear}`;
+}
+
+function dayParts(day: string): [string, string, number] {
+  const [year = "", month = "", date = ""] = day.split("-");
+  // Date inputs only give valid months; the fallback only satisfies the type checker.
+  return [year, MONTHS[Number(month) - 1] ?? month, Number(date)];
+}

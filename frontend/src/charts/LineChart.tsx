@@ -1,6 +1,6 @@
 import { scaleLinear } from "d3-scale";
 import { line } from "d3-shape";
-import { stationById } from "../stations";
+import { stationById } from "../options";
 import { type ChartLine, type ChartPoint, type Gap, timeTicks } from "./chartData";
 
 // The mockup's two chart frames, in its own SVG units; the SVG scales to the page width.

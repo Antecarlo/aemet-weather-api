@@ -3,6 +3,7 @@ import { ApiError, fetchWeather } from "./api/client";
 import type { WeatherResponse } from "./api/types";
 import { Charts } from "./charts/Charts";
 import { consoleReducer, initialState, statusOf } from "./consoleState";
+import { DataTable } from "./DataTable";
 import { FilterBar } from "./FilterBar";
 import { DEFAULT_FILTERS, type Filters, toSearchParams } from "./filters";
 import { StatusBar } from "./StatusBar";
@@ -55,6 +56,7 @@ export function App({ requestWeather = fetchWeather }: Props) {
         onAction={() => void load(state.filters)}
       />
       <Charts shown={state.shown} fields={state.filters.fields} loading={state.loading} />
+      <DataTable shown={state.shown} filters={state.filters} loading={state.loading} />
     </main>
   );
 }

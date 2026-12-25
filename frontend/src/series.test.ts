@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { StationResult } from "./api/types";
-import { coverage, decimalsFor, formatTime, formatValue, toRows } from "./series";
+import { coverage, decimalsFor, formatDayRange, formatTime, formatValue, toRows } from "./series";
 
 const JCI: StationResult = {
   station_id: "89064",
@@ -88,4 +88,19 @@ describe("formatTime", () => {
   test("an unexpected format is shown as received", () => {
     expect(formatTime("2026-01-07T05:00:00Z", "hourly")).toBe("2026-01-07T05:00:00Z");
   });
+});
+
+describe("formatDayRange", () => {
+  test.each([
+    ["2026-01-01", "2026-01-14", "1–14 Jan 2026"],
+    ["2025-11-30", "2025-12-02", "30 Nov – 2 Dec 2025"],
+    ["2025-12-30", "2026-01-02", "30 Dec 2025 – 2 Jan 2026"],
+    ["2025-10-26", "2025-10-26", "26 Oct 2025"],
+  ])("%s to %s", (from, to, shown) => {
+    expect(formatDayRange(from, to)).toBe(shown);
+  });
+});
+
+test("a month outside 1–12 is shown as received", () => {
+  expect(formatTime("2026-13-01T00:00:00+01:00", "hourly")).toBe("2026-13-01T00:00:00+01:00");
 });

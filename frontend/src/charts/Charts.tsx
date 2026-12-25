@@ -1,8 +1,8 @@
 import type { ComponentProps } from "react";
-import type { Aggregation, Field, StationResult } from "../api/types";
+import type { Field, StationResult } from "../api/types";
 import type { Shown } from "../consoleState";
+import { aggregationById, STATIONS, stationById } from "../options";
 import { coverage, toRows } from "../series";
-import { STATIONS, stationById } from "../stations";
 import { chartLines, gaps } from "./chartData";
 import { LineChart } from "./LineChart";
 
@@ -17,13 +17,6 @@ const CHARTS: readonly ChartSpec[] = [
 
 /** Where a turbine typically starts generating; an assumption, so the label says so. */
 const CUT_IN = { value: 3, label: "cut-in 3 m/s (assumed)" };
-
-const AGGREGATION_NAME: Record<Aggregation, { adjective: string; unit: string }> = {
-  none: { adjective: "Raw", unit: "readings" },
-  hourly: { adjective: "Hourly", unit: "h" },
-  daily: { adjective: "Daily", unit: "d" },
-  monthly: { adjective: "Monthly", unit: "months" },
-};
 
 type ChartProps = ComponentProps<typeof LineChart> & { key: Field };
 
@@ -69,7 +62,7 @@ function dataCharts({ response, filters }: Shown, loading: boolean): ChartProps[
     return {
       key: spec.field,
       title: spec.title,
-      description: `${AGGREGATION_NAME[response.aggregation].adjective} ${spec.name} ${where}${gapNote}`,
+      description: `${aggregationById(response.aggregation).adjective} ${spec.name} ${where}${gapNote}`,
       size: spec.size,
       lines,
       gaps: chartGaps,
@@ -111,7 +104,7 @@ function visibleCharts(fields: readonly Field[]): ChartSpec[] {
 }
 
 function Legend({ shown, charts }: { shown: Shown; charts: readonly ChartProps[] }) {
-  const unit = AGGREGATION_NAME[shown.response.aggregation].unit;
+  const unit = aggregationById(shown.response.aggregation).unit;
   return (
     <div className="legend">
       {shown.response.results.map((result: StationResult) => {

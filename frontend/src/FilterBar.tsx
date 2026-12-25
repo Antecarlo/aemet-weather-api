@@ -1,5 +1,5 @@
 import type { Filters } from "./filters";
-import { AGGREGATIONS, FIELDS, STATIONS } from "./stations";
+import { AGGREGATIONS, FIELDS, STATIONS } from "./options";
 
 type Props = {
   filters: Filters;

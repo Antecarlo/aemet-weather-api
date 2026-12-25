@@ -207,12 +207,6 @@ body {
   outline-offset: 2px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .progress-bar {
-    animation: none;
-  }
-}
-
 .legend {
   display: flex;
   gap: 24px;
@@ -289,4 +283,83 @@ body {
 
 .chart .line.station-89070 {
   stroke: var(--gdc);
+}
+
+.table-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.table-heading h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Long ranges have thousands of rows; the table scrolls on its own, keeping the charts in view. */
+.table-scroll {
+  max-height: 480px;
+  overflow: auto;
+}
+
+.table-scroll.dimmed {
+  opacity: 0.35;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font: 12px var(--font-data);
+}
+
+.data-table th,
+.data-table td {
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--rule-faint);
+  text-align: right;
+}
+
+.data-table tr > :first-child {
+  text-align: left;
+  width: 16%;
+}
+
+.data-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  border-bottom: 1px solid var(--axis);
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.data-table tbody th {
+  font-weight: 400;
+}
+
+.data-table .missing {
+  color: var(--gdc);
+}
+
+.skeleton {
+  height: 10px;
+  width: 44px;
+  margin: 3px 0 3px auto;
+  background: #2b3946;
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-bar,
+  .skeleton {
+    animation: none;
+  }
 }
