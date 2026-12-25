@@ -78,9 +78,20 @@ describe("error messages", () => {
   });
 
   test("any other status shows the code", async () => {
-    const message = await failure(new Response("boom", { status: 500 }));
+    const message = await failure(Response.json({}, { status: 500 }));
 
     expect(message).toBe("The API answered with an unexpected error (HTTP 500).");
+  });
+
+  test("a proxy's 502 page means the API is down, not that AEMET rejected the request", async () => {
+    const proxyPage = new Response("Bad Gateway", {
+      status: 502,
+      headers: { "Content-Type": "text/plain" },
+    });
+
+    const message = await failure(proxyPage);
+
+    expect(message).toBe("Could not reach the API. Check that it is running, then retry.");
   });
 
   test("a network failure says the API could not be reached", async () => {

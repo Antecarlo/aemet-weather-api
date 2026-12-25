@@ -7,6 +7,8 @@ export class ApiError extends Error {
 
 type Fetch = typeof fetch;
 
+const UNREACHABLE = "Could not reach the API. Check that it is running, then retry.";
+
 export async function fetchWeather(
   query: URLSearchParams,
   fetchFn: Fetch = fetch,
@@ -15,7 +17,12 @@ export async function fetchWeather(
   try {
     response = await fetchFn(`/v1/weather?${query}`);
   } catch {
-    throw new ApiError("Could not reach the API. Check that it is running, then retry.");
+    throw new ApiError(UNREACHABLE);
+  }
+  // The API always answers in JSON. Anything else comes from the proxy in front of it (a 502
+  // page when the API is down), which must not be mistaken for the API's own 502 about AEMET.
+  if (!response.headers.get("Content-Type")?.includes("application/json")) {
+    throw new ApiError(UNREACHABLE);
   }
   if (!response.ok) {
     throw new ApiError(await errorMessage(response));
