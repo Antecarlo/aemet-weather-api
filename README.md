@@ -18,15 +18,26 @@
 ![pandas](https://img.shields.io/badge/pandas-3.1-150458?style=flat-square&logo=pandas&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-compose-2496ED?style=flat-square&logo=docker&logoColor=white)
 
+![React](https://img.shields.io/badge/React-19.3-61DAFB?style=flat-square&logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-7.1_strict-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-8.4-646CFF?style=flat-square&logo=vite&logoColor=white)
+![D3](https://img.shields.io/badge/D3-scale_%26_shape-F9A03C?style=flat-square&logo=d3&logoColor=white)
+![Playwright](https://img.shields.io/badge/Playwright-e2e-2EAD33?style=flat-square&logo=playwright&logoColor=white)
+
 </div>
 
 ---
 
 A Python web API that serves historical weather data (temperature, pressure, wind speed) from
 AEMET's two Spanish Antarctic stations, with time-zone-aware aggregation, a local database and
-resilience against a slow or rate-limited source.
+resilience against a slow or rate-limited source; and a web console that charts and compares
+the two stations.
 
-> **Status:** the API (Part 1) is complete. A small front end (Part 2) is planned.
+> **Status:** both parts are complete: the API (Part 1) and the console (Part 2).
+
+<p align="center">
+  <img src="images/demo.gif" alt="The console: switching from hourly to daily means, then loading the day the clocks went back, where the table shows two 02:00 hours with offsets +02 and +01." width="960">
+</p>
 
 | | |
 |---|---|
@@ -34,7 +45,8 @@ resilience against a slow or rate-limited source.
 | 💾 **Local database** | Each month is downloaded from AEMET once and served from SQLite afterwards; a request for stored data answers in milliseconds. |
 | 🔄 **Background refresh** | Months that can still change are kept up to date while the app runs, so callers rarely wait for AEMET. |
 | 🛡️ **Resilient** | Timeouts, retries with backoff, a concurrency limit, a circuit breaker and one AEMET call per month however many requests need it. If AEMET fails, stored data is still served. |
-| ✅ **Quality gates** | Strict typing, linting, complexity limits and about 170 tests with high coverage, on every commit and every push. |
+| 📈 **Console** | Wind, temperature and pressure charts for both stations, with gaps in the data shown, and a table of every value. |
+| ✅ **Quality gates** | Strict typing, linting, complexity limits and about 280 tests with high coverage, on every commit and every push. |
 
 ## Tech stack
 
@@ -47,7 +59,11 @@ resilience against a slow or rate-limited source.
 | **Database** | ![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-2.1-D71F00?style=flat-square&logo=sqlalchemy&logoColor=white) ![SQLite](https://img.shields.io/badge/SQLite-aiosqlite-003B57?style=flat-square&logo=sqlite&logoColor=white) | Async ORM over a SQLite file: three tables in third normal form, upserts, WAL mode. |
 | **Testing** | ![pytest](https://img.shields.io/badge/pytest-9.2-0A9EDC?style=flat-square&logo=pytest&logoColor=white) ![respx](https://img.shields.io/badge/respx-0.23-3776AB?style=flat-square) | Unit, specification, integration and API tests, with AEMET mocked. |
 | **Code quality** | ![Ruff](https://img.shields.io/badge/Ruff-0.17-D7FF64?style=flat-square&logo=ruff&logoColor=black) ![mypy](https://img.shields.io/badge/mypy-strict-2A6DB2?style=flat-square) ![complexipy](https://img.shields.io/badge/complexipy-max_10-6E6E6E?style=flat-square) ![pre-commit](https://img.shields.io/badge/pre--commit-hooks-FAB040?style=flat-square&logo=precommit&logoColor=black) | Lint and format, strict typing, cognitive-complexity limit, checks before each commit and push. |
-| **Tooling & delivery** | ![uv](https://img.shields.io/badge/uv-0.14-DE5FE9?style=flat-square&logo=uv&logoColor=white) ![Docker](https://img.shields.io/badge/Docker-compose-2496ED?style=flat-square&logo=docker&logoColor=white) ![Podman](https://img.shields.io/badge/Podman-compatible-892CA0?style=flat-square&logo=podman&logoColor=white) ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-CI-2088FF?style=flat-square&logo=githubactions&logoColor=white) | Locked dependencies, one-command run, CI on three Python versions. |
+| **Console** | ![React](https://img.shields.io/badge/React-19.3-61DAFB?style=flat-square&logo=react&logoColor=black) ![TypeScript](https://img.shields.io/badge/TypeScript-7.1-3178C6?style=flat-square&logo=typescript&logoColor=white) ![Vite](https://img.shields.io/badge/Vite-8.4-646CFF?style=flat-square&logo=vite&logoColor=white) | Single-page app; strict types, development server with a proxy to the API, production build. |
+| **Charts** | ![D3](https://img.shields.io/badge/d3--scale_%26_d3--shape-F9A03C?style=flat-square&logo=d3&logoColor=white) | Scales and line paths only; React draws the SVG. |
+| **Console testing & quality** | ![Vitest](https://img.shields.io/badge/Vitest-5.1-6E9F18?style=flat-square&logo=vitest&logoColor=white) ![Testing Library](https://img.shields.io/badge/Testing_Library-React-E33332?style=flat-square&logo=testinglibrary&logoColor=white) ![Playwright](https://img.shields.io/badge/Playwright-1.66-2EAD33?style=flat-square&logo=playwright&logoColor=white) ![Biome](https://img.shields.io/badge/Biome-2.6-60A5FA?style=flat-square&logo=biome&logoColor=white) | Component and logic tests as a user sees them, end-to-end tests in a real browser, lint and format. |
+| **Serving** | ![nginx](https://img.shields.io/badge/nginx-1.29-009639?style=flat-square&logo=nginx&logoColor=white) | Serves the built console and passes `/v1` to the API. |
+| **Tooling & delivery** | ![uv](https://img.shields.io/badge/uv-0.14-DE5FE9?style=flat-square&logo=uv&logoColor=white) ![Docker](https://img.shields.io/badge/Docker-compose-2496ED?style=flat-square&logo=docker&logoColor=white) ![Podman](https://img.shields.io/badge/Podman-compatible-892CA0?style=flat-square&logo=podman&logoColor=white) ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-CI-2088FF?style=flat-square&logo=githubactions&logoColor=white) | Locked dependencies, one-command run, CI on three Python versions and for the console. |
 
 ## Quick start
 
@@ -59,10 +75,10 @@ cp .env.example .env          # then put your key in AEMET_API_KEY
 docker compose up --build
 ```
 
-With Podman, `podman-compose up --build` does the same. The API listens on
-`http://localhost:8000`; interactive documentation, where every request
-can be tried, is at `http://localhost:8000/docs`. Downloaded data is kept in a Docker volume
-between runs.
+With Podman, `podman-compose up --build` does the same. The console opens at
+`http://localhost:8080`. The API listens on `http://localhost:8000`; interactive
+documentation, where every request can be tried, is at `http://localhost:8000/docs`.
+Downloaded data is kept in a Docker volume between runs.
 
 ```bash
 curl "http://localhost:8000/v1/weather?station=89064&start=2025-10-26T00:00:00&end=2025-10-27T00:00:00&aggregation=daily"
@@ -74,6 +90,15 @@ curl "http://localhost:8000/v1/weather?station=89064&start=2025-10-26T00:00:00&e
 uv sync
 uv run poe serve              # development server on http://localhost:8000
 uv run poe check              # lint, formatting, types, complexity and tests
+```
+
+and, for the console (Node 24), from `frontend/` while the API runs:
+
+```bash
+npm ci
+npm run dev                   # http://localhost:5173, with /v1 passed to the API
+npm run check                 # lint, formatting, types and tests
+npm run e2e                   # end-to-end tests in a real browser, with the API mocked
 ```
 
 ## Using the API
@@ -139,6 +164,29 @@ hourly it jumps from `01:00+01:00` to `03:00+02:00`.
 
 When AEMET fails but the data is already stored, the API answers normally, with `stale: true`.
 
+## Using the console
+
+![The console with two weeks of hourly data: the wind chart with the turbine cut-in line, temperature and pressure charts, and the values table.](images/console.png)
+
+Choose the days, stations, aggregation and fields, then **Load data**. The charts and table
+keep showing the last answer until a new one arrives, and the status line says when the
+filters no longer match what is shown.
+
+- **Times are Madrid's**, whoever opens the page, and keep their offset: on the day the
+  clocks go back, the table shows `02:00 +02` and then `02:00 +01`.
+- **Gaps are visible:** grey blocks on the charts and "no data" in the table, never a line
+  drawn across missing readings.
+- **Problems are explained before and after a request:** filters the API would reject (an
+  end before the start, more than 31 days of raw data) disable the button with the reason;
+  API errors say what happened and, when AEMET is down, when to retry. If the API answers from
+  stored data while AEMET is unavailable, a badge says so.
+- **The wind chart is the largest**, with a dashed line at 3 m/s, an assumed turbine cut-in
+  speed, because the console was designed for comparing the two sites' wind.
+
+While the first answer is on its way, the console shows its layout with placeholders:
+
+![The console loading: a progress bar under the filters, empty charts and skeleton table rows.](images/loading.png)
+
 ## How I built it
 
 ### 1. Study the challenge → specifications
@@ -178,9 +226,15 @@ database and never wait for AEMET.
 
 ```mermaid
 flowchart LR
-    Client([Client]) -->|HTTP| API
+    Browser([Browser]) -->|HTTP| Web
+    Client([Other clients]) -->|HTTP| API
 
-    subgraph App["Docker container"]
+    subgraph Front["Console container"]
+        Web["nginx<br/>React build · /v1 proxy"]
+    end
+    Web -->|/v1| API
+
+    subgraph App["API container"]
         API["API layer<br/>FastAPI · Pydantic"]
         Service["Weather service<br/>freshness · single flight"]
         Processing["Processing<br/>pandas · zoneinfo"]
@@ -283,7 +337,7 @@ erDiagram
 - **Quality gates** run on every commit (pre-commit) and every push (GitHub Actions): lint,
   formatting, strict typing, complexity and tests with a 90 % coverage floor.
 
-**Testing.** About 170 tests with high coverage, no network access, in four layers:
+**Testing.** About 170 API tests with high coverage, no network access, in four layers:
 - **Unit:** time parsing, buckets, aggregation, the AEMET parser, retries and circuit breaker.
 - **Specification:** the challenge's rules and daylight-saving examples, named after the
   requirement they check and copied word for word.
@@ -292,6 +346,11 @@ erDiagram
 - **API:** the whole app over HTTP: validation messages, errors, headers, logging.
 
 CI runs every check on Python 3.13, 3.14 and 3.15.
+
+The console has about 110 tests of its own (Vitest and Testing Library, 90 % coverage floor):
+date ranges, time formatting on daylight-saving days, the chart data and gaps, the API's errors,
+and each screen state as a user meets it. Two Playwright tests drive the production build in a
+real browser with the API mocked: loading, changing filters, and AEMET being unavailable.
 
 **Logging.** One JSON object per line, on standard output. Every line written while handling
 a request carries its request ID (sent back in the `X-Request-ID` header), and each request

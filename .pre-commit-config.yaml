@@ -14,6 +14,8 @@ repos:
       - id: check-yaml
       - id: check-toml
       - id: check-added-large-files
+        # The README's demo GIF is 2.6 MB; anything larger is still stopped.
+        args: [--maxkb=3000]
       - id: detect-private-key
 
   - repo: local

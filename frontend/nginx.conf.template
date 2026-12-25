@@ -1,0 +1,27 @@
+server {
+    listen 80;
+    root /usr/share/nginx/html;
+
+    # A fixed address would be looked up once, at startup, and go stale when the API container
+    # restarts with a new one. Through a variable, nginx asks the network's DNS on each request;
+    # NGINX_LOCAL_RESOLVERS is that DNS, filled in by the nginx image (it differs per runtime).
+    resolver ${NGINX_LOCAL_RESOLVERS} valid=10s;
+    set $api http://api:8000;
+
+    # The console calls the API on its own origin, as with Vite's proxy in development, so the
+    # browser needs no CORS and the API's address never reaches it.
+    location /v1/ {
+        proxy_pass $api;
+        # A first request for a year may wait for AEMET; nginx's 60 s default could cut it off.
+        proxy_read_timeout 120s;
+    }
+
+    location / {
+        try_files $uri /index.html;
+    }
+
+    # Built file names carry a content hash, so they never change and can be cached for good.
+    location /assets/ {
+        add_header Cache-Control "public, max-age=31536000, immutable";
+    }
+}

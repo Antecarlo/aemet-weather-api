@@ -1,0 +1,7 @@
+# Only package files, index.html, configs and src/ go into the build; keep the rest out.
+node_modules/
+dist/
+coverage/
+e2e/
+test-results/
+playwright-report/

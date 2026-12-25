@@ -12,6 +12,8 @@ export default defineConfig({
   },
   test: {
     environment: "jsdom",
+    // Playwright runs e2e/ in a real browser; Vitest would try to run those files too.
+    include: ["src/**/*.test.{ts,tsx}"],
     setupFiles: ["src/test-setup.ts"],
     coverage: {
       include: ["src/**"],

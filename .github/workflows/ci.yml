@@ -57,5 +57,8 @@ jobs:
         run: npm ci
       - name: Lint, format, types and tests
         run: npm run check
-      - name: Production build
-        run: npm run build
+      - name: Browser for the end-to-end tests
+        run: npx playwright install --with-deps chromium
+      # Playwright builds the app and serves it as in production, so this also proves the build.
+      - name: Production build and end-to-end tests (real browser, mocked API)
+        run: npm run e2e
