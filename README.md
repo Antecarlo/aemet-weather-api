@@ -5,7 +5,24 @@
 **Historical weather from AEMET's two Spanish Antarctic stations, aggregated on the Madrid clock**
 
 [![CI](https://github.com/Antecarlo/aemet-weather-api/actions/workflows/ci.yml/badge.svg)](https://github.com/Antecarlo/aemet-weather-api/actions/workflows/ci.yml)
+![Coverage](https://img.shields.io/badge/coverage-high-brightgreen?style=flat-square)
 ![Python](https://img.shields.io/badge/python-3.13_%7C_3.14_%7C_3.15-3776AB?style=flat-square&logo=python&logoColor=white)
+![mypy](https://img.shields.io/badge/mypy-strict-2A6DB2?style=flat-square)
+![Ruff](https://img.shields.io/badge/lint-ruff-D7FF64?style=flat-square&logo=ruff&logoColor=black)
+![uv](https://img.shields.io/badge/deps-uv-DE5FE9?style=flat-square&logo=uv&logoColor=white)
+
+![FastAPI](https://img.shields.io/badge/FastAPI-0.168-009688?style=flat-square&logo=fastapi&logoColor=white)
+![Pydantic](https://img.shields.io/badge/Pydantic-2.14-E92063?style=flat-square&logo=pydantic&logoColor=white)
+![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-2.1_async-D71F00?style=flat-square&logo=sqlalchemy&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-WAL-003B57?style=flat-square&logo=sqlite&logoColor=white)
+![pandas](https://img.shields.io/badge/pandas-3.1-150458?style=flat-square&logo=pandas&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-compose-2496ED?style=flat-square&logo=docker&logoColor=white)
+
+![React](https://img.shields.io/badge/React-19.3-61DAFB?style=flat-square&logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-7.1_strict-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-8.4-646CFF?style=flat-square&logo=vite&logoColor=white)
+![D3](https://img.shields.io/badge/D3-scale_%26_shape-F9A03C?style=flat-square&logo=d3&logoColor=white)
+![Playwright](https://img.shields.io/badge/Playwright-e2e-2EAD33?style=flat-square&logo=playwright&logoColor=white)
 
 </div>
 
@@ -31,9 +48,20 @@ the two stations.
 
 ## Tech stack
 
-Python 3.13+ with FastAPI, Pydantic, httpx, SQLAlchemy (async) on SQLite, and pandas for the
-aggregation. React, TypeScript and Vite for the frontend, with D3 for the charts. Docker
-compose and nginx run both; pytest, Vitest and Playwright test them.
+| Layer | Technology | What it does here |
+|-------|------------|-------------------|
+| **Web API** | ![FastAPI](https://img.shields.io/badge/FastAPI-0.168-009688?style=flat-square&logo=fastapi&logoColor=white) ![Uvicorn](https://img.shields.io/badge/Uvicorn-0.58-2C2C2C?style=flat-square) | Routes, OpenAPI documentation at `/docs`, async server. |
+| **Validation & settings** | ![Pydantic](https://img.shields.io/badge/Pydantic-2.14-E92063?style=flat-square&logo=pydantic&logoColor=white) | Query parameters, responses and environment settings; the API key is held as a secret. |
+| **AEMET client** | ![httpx](https://img.shields.io/badge/httpx-0.29-3776AB?style=flat-square&logo=python&logoColor=white) | Async HTTP calls with timeouts; retries and circuit breaker are my own small modules. |
+| **Aggregation** | ![pandas](https://img.shields.io/badge/pandas-3.1-150458?style=flat-square&logo=pandas&logoColor=white) | Time-zone-aware bucketing and means. |
+| **Database** | ![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-2.1-D71F00?style=flat-square&logo=sqlalchemy&logoColor=white) ![SQLite](https://img.shields.io/badge/SQLite-aiosqlite-003B57?style=flat-square&logo=sqlite&logoColor=white) | Async ORM over a SQLite file: three tables in third normal form, upserts, WAL mode. |
+| **Testing** | ![pytest](https://img.shields.io/badge/pytest-9.2-0A9EDC?style=flat-square&logo=pytest&logoColor=white) ![respx](https://img.shields.io/badge/respx-0.23-3776AB?style=flat-square) | Unit, specification, integration and API tests, with AEMET mocked. |
+| **Code quality** | ![Ruff](https://img.shields.io/badge/Ruff-0.17-D7FF64?style=flat-square&logo=ruff&logoColor=black) ![mypy](https://img.shields.io/badge/mypy-strict-2A6DB2?style=flat-square) ![complexipy](https://img.shields.io/badge/complexipy-max_10-6E6E6E?style=flat-square) ![pre-commit](https://img.shields.io/badge/pre--commit-hooks-FAB040?style=flat-square&logo=precommit&logoColor=black) | Lint and format, strict typing, cognitive-complexity limit, checks before each commit and push. |
+| **Frontend** | ![React](https://img.shields.io/badge/React-19.3-61DAFB?style=flat-square&logo=react&logoColor=black) ![TypeScript](https://img.shields.io/badge/TypeScript-7.1-3178C6?style=flat-square&logo=typescript&logoColor=white) ![Vite](https://img.shields.io/badge/Vite-8.4-646CFF?style=flat-square&logo=vite&logoColor=white) | Single-page app; strict types, development server with a proxy to the API, production build. |
+| **Charts** | ![D3](https://img.shields.io/badge/d3--scale_%26_d3--shape-F9A03C?style=flat-square&logo=d3&logoColor=white) | Scales and line paths only; React draws the SVG. |
+| **Frontend testing & quality** | ![Vitest](https://img.shields.io/badge/Vitest-5.1-6E9F18?style=flat-square&logo=vitest&logoColor=white) ![Testing Library](https://img.shields.io/badge/Testing_Library-React-E33332?style=flat-square&logo=testinglibrary&logoColor=white) ![Playwright](https://img.shields.io/badge/Playwright-1.66-2EAD33?style=flat-square&logo=playwright&logoColor=white) ![Biome](https://img.shields.io/badge/Biome-2.6-60A5FA?style=flat-square&logo=biome&logoColor=white) | Component and logic tests as a user sees them, end-to-end tests in a real browser, lint and format. |
+| **Serving** | ![nginx](https://img.shields.io/badge/nginx-1.29-009639?style=flat-square&logo=nginx&logoColor=white) | Serves the built frontend and passes `/v1` to the API. |
+| **Tooling & delivery** | ![uv](https://img.shields.io/badge/uv-0.14-DE5FE9?style=flat-square&logo=uv&logoColor=white) ![Docker](https://img.shields.io/badge/Docker-compose-2496ED?style=flat-square&logo=docker&logoColor=white) ![Podman](https://img.shields.io/badge/Podman-compatible-892CA0?style=flat-square&logo=podman&logoColor=white) ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-CI-2088FF?style=flat-square&logo=githubactions&logoColor=white) | Locked dependencies, one-command run, CI on three Python versions and for the frontend. |
 
 ## Quick start
 
