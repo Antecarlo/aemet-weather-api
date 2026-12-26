@@ -189,6 +189,23 @@ While the first answer is on its way, the console shows its layout with placehol
 
 ![The console loading: a progress bar under the filters, empty charts and skeleton table rows.](images/loading.png)
 
+## Reviewing the code
+
+The API is the required part, so I suggest starting there and following one request through
+the backend, in this order:
+
+| # | File | What to look at |
+|---|------|-----------------|
+| 1 | `backend/app/api/routes/weather.py` | The endpoint, and where service errors become 502 and 503. |
+| 2 | `backend/app/services/weather.py` | When a month is read from the database and when it is fetched from AEMET; stale data when AEMET fails. |
+| 3 | `backend/app/clients/aemet/client.py` | The two-step AEMET call, with retries, the concurrency limit and the circuit breaker. |
+| 4 | `backend/app/processing/buckets.py` | Hourly, daily and monthly buckets on the Madrid clock, including 23- and 25-hour days. |
+| 5 | `backend/app/processing/aggregation.py` | Raw readings or bucket means, and the `count` behind each mean. |
+
+The time zone rules are tested on their own in `backend/tests/spec/test_time_zone_rules.py`,
+with the challenge's daylight-saving examples. The console in `frontend/` is the optional
+part; `frontend/src/App.tsx` is its entry point and can be skimmed.
+
 ## How I built it
 
 ### 1. Study the challenge → specifications
