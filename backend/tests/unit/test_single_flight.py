@@ -31,7 +31,7 @@ async def test_concurrent_callers_with_the_same_key_share_one_call() -> None:
     call.release.set()
 
     assert await asyncio.gather(*callers) == ["done"] * 5
-    assert call.calls == 1
+    assert call.calls == 1  # 1 call, with 5 tasks, same key
 
 
 async def test_different_keys_run_separately() -> None:
@@ -52,7 +52,7 @@ async def test_a_finished_call_is_not_reused() -> None:
     await flights.run("a", call)
     await flights.run("a", call)
 
-    assert call.calls == 2
+    assert call.calls == 2  # a reused call would not run again and would leave 1
 
 
 async def test_every_waiting_caller_gets_the_error() -> None:

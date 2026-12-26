@@ -1,7 +1,6 @@
 """Service configuration, read from environment variables or the repository's `.env` file."""
 
 from datetime import timedelta
-from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
@@ -61,9 +60,3 @@ class Settings(BaseSettings):
             refresh_interval=timedelta(seconds=self.refresh_interval_seconds),
             final_after=timedelta(days=self.final_after_days),
         )
-
-
-@lru_cache
-def get_settings() -> Settings:
-    """Load and validate the settings once; a missing or invalid value stops the app at startup."""
-    return Settings()

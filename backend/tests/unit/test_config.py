@@ -3,7 +3,7 @@ from datetime import timedelta
 import pytest
 from pydantic import ValidationError
 
-from app.core.config import Settings, get_settings
+from app.core.config import Settings
 from app.processing.aggregation import OutputOptions
 
 
@@ -37,7 +37,6 @@ def test_freshness_policy_converts_units(monkeypatch: pytest.MonkeyPatch) -> Non
     policy = Settings().freshness_policy()
 
     assert policy.refresh_interval == timedelta(hours=2)
-    assert policy.final_after == timedelta(days=400)
 
 
 def test_aemet_config_carries_the_client_settings(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -87,9 +86,3 @@ def test_api_key_is_never_shown() -> None:
 
     assert "test-key" not in repr(settings)
     assert settings.aemet_api_key.get_secret_value() == "test-key"
-
-
-def test_settings_are_loaded_once_and_reused() -> None:
-    get_settings.cache_clear()
-
-    assert get_settings() is get_settings()

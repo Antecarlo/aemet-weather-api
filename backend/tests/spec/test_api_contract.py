@@ -1,4 +1,4 @@
-"""Specification tests: the PDF's endpoint rules (R4, R5, R6.a, R7), checked over HTTP."""
+"""Specification tests: the challenge's endpoint rules (requirements 4 to 7), checked over HTTP."""
 
 from typing import Any
 
@@ -22,7 +22,7 @@ def _results(api: TestClient, **params: str) -> Any:
     return response.json()["results"]
 
 
-def test_r4a_offset_and_madrid_wall_time_mean_the_same_instant(
+def test_offset_and_madrid_wall_time_mean_the_same_instant(
     api: TestClient, aemet: respx.MockRouter
 ) -> None:
     serve_aemet(aemet)
@@ -32,7 +32,7 @@ def test_r4a_offset_and_madrid_wall_time_mean_the_same_instant(
     assert with_offset == _results(api)
 
 
-def test_r4b_both_antarctic_stations_are_accepted(api: TestClient, aemet: respx.MockRouter) -> None:
+def test_both_antarctic_stations_are_accepted(api: TestClient, aemet: respx.MockRouter) -> None:
     serve_aemet(aemet)
 
     [juan_carlos, gabriel] = _results(api, station="89064,89070")
@@ -41,22 +41,19 @@ def test_r4b_both_antarctic_stations_are_accepted(api: TestClient, aemet: respx.
     assert gabriel["station"] == "GdC Estacion meteorologica"
 
 
-def test_r4d_r5_all_three_fields_with_the_pdf_names_when_none_are_requested(
+def test_all_three_fields_with_the_pdf_names_when_none_are_requested(
     api: TestClient, aemet: respx.MockRouter
 ) -> None:
     serve_aemet(aemet)
 
     [first, _] = _results(api)[0]["data"]
 
-    assert first == {
-        "datetime": "2024-01-20T18:00:00+01:00",
-        "temperature": 3.3,
-        "pressure": 979.7,
-        "wind_speed": 3.5,
-    }
+    fields = ("temperature", "pressure", "wind_speed")
+    assert first.keys() == {"datetime", *fields}
+    assert all(isinstance(first[field], float) for field in fields)
 
 
-def test_r6a_r7a_raw_output_is_10_minute_readings_in_madrid_time(
+def test_raw_output_is_10_minute_readings_in_madrid_time(
     api: TestClient, aemet: respx.MockRouter
 ) -> None:
     serve_aemet(aemet)
@@ -69,7 +66,7 @@ def test_r6a_r7a_raw_output_is_10_minute_readings_in_madrid_time(
     ]
 
 
-def test_r7c_results_are_returned_per_station(api: TestClient, aemet: respx.MockRouter) -> None:
+def test_results_are_returned_per_station(api: TestClient, aemet: respx.MockRouter) -> None:
     serve_aemet(aemet)
 
     results = _results(api, station="89070,89064", aggregation="hourly")

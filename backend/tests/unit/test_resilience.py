@@ -98,6 +98,10 @@ def test_success_resets_the_failure_count() -> None:
 
     breaker.record_failure()
     breaker.record_failure()
+    breaker.record_failure()
+
+    assert breaker.seconds_until_closed() == 60
+
     breaker.record_success()
     breaker.record_failure()
 

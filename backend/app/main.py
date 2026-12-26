@@ -10,7 +10,7 @@ from fastapi import FastAPI
 from app.api.middleware import request_context
 from app.api.routes import health, weather
 from app.clients.aemet.client import AemetClient
-from app.core.config import Settings, get_settings
+from app.core.config import Settings
 from app.core.logging import configure_logging
 from app.core.stations import STATIONS
 from app.db.repository import WeatherRepository
@@ -28,7 +28,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
-        resolved = settings or get_settings()
+        resolved = settings or Settings()
         async with _weather_service(resolved) as service, _background_refresh(service, resolved):
             application.state.settings = resolved
             application.state.service = service

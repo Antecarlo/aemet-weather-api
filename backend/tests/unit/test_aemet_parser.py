@@ -69,6 +69,7 @@ def test_repeated_timestamp_keeps_one_reading() -> None:
 
 
 def test_iso_8859_15_payload_is_accepted() -> None:
+    # This ISO is mentioned in the AEMET API documentation (but not used in practice for now)
     payload = _payload(_record(nombre="Estación Gabriel de Castilla"), encoding="iso-8859-15")
 
     assert len(parse_readings(payload)) == 1

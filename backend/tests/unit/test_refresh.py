@@ -43,19 +43,20 @@ async def _run(service: FakeService, sleep: StopAfter) -> None:
 
 
 async def test_runs_straight_away_then_after_every_interval() -> None:
+    # Forcing to run the services 3 times, ending the wait on the third sleep
     service, sleep = FakeService(), StopAfter(runs=3)
 
     await _run(service, sleep)
 
-    assert service.runs == [STATION_LIST] * 3
-    assert sleep.waits == [3600, 3600, 3600]
+    assert service.runs == [STATION_LIST] * 3  # Check refresh times (3 runs, both stations each)
+    assert sleep.waits == [3600, 3600, 3600]  # Check sleep values
 
 
 async def test_a_failed_run_is_logged_and_the_loop_keeps_going(
-    caplog: pytest.LogCaptureFixture,
+    caplog: pytest.LogCaptureFixture,  # pytest tool to capture log messages
 ) -> None:
     caplog.set_level(logging.INFO)
-    service, sleep = FakeService(failing_runs=[1]), StopAfter(runs=2)
+    service, sleep = FakeService(failing_runs=[1]), StopAfter(runs=2)  # Forcing 1 failing run
 
     await _run(service, sleep)
 
